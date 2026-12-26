@@ -49,9 +49,9 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(self.guide.read_text().count("## Project memory"), 1)
         self.assertEqual(self.guide.read_text().count("## Architecture checks"), 1)
         self.assertTrue(self.table.read_text().endswith("| our | durable | decision | here |\n"))
-        self.assertEqual(self.registry.read_bytes(), (KIT / "verification/decisions.json").read_bytes())
-        for name in ("project-memory.md", "memory.py"):
-            self.assertEqual((self.registry.parent / name).read_bytes(), (KIT / "verification" / name).read_bytes())
+        for name in ("decisions.json", "project-memory.md", "memory.py"):
+            actual = (self.registry.parent / name).read_text(encoding="utf-8")
+            self.assertEqual(actual, (KIT / "verification" / name).read_text(encoding="utf-8"))
         self.assertFalse((self.registry.parent / "bend").exists())
         self.assertTrue(self.hooks.exists())
 
@@ -77,7 +77,7 @@ class InstallTest(unittest.TestCase):
         self.assertIn("already installed", self.install())
         self.assertTrue(self.guide.read_text().startswith(old))
         self.assertEqual(self.guide.read_text().count("verification/cuda.md"), 1)
-        self.assertIn("conda run -n cuda", cuda.read_text())
+        self.assertIn("compute-sanitizer --tool memcheck", cuda.read_text())
         self.assertEqual(previous, {path: path.read_bytes() for path in previous})
         cuda.write_text("Custom project guidance")
         self.assertIn("differs", self.install(succeeds=False))

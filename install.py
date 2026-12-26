@@ -9,9 +9,16 @@ import subprocess
 
 HERE = Path(__file__).resolve().parent
 CUDA_HINT = ("When writing or changing CUDA kernels, consider NVIDIA Compute Sanitizer on a focused "
-             "GPU test. See `verification/cuda.md` for tool selection and the Conda `cuda` environment.")
-# Only replace our unedited first release of the optional guide.
-PREVIOUS_CUDA_GUIDE = "aa6ed7d58588c6c2e9419d9703975ac9335bef686945c138b4e2552e9a31cde4"
+             "GPU test. See `verification/cuda.md` for tool selection.")
+LEGACY_CUDA_HINT = (
+    "When writing or changing CUDA kernels, consider NVIDIA Compute Sanitizer on a focused "
+    "GPU test. See `verification/cuda.md` for tool selection and the Conda `cuda` environment."
+)
+# Upgrade only unedited copies of previously distributed CUDA guides.
+PREVIOUS_CUDA_GUIDES = {
+    "aa6ed7d58588c6c2e9419d9703975ac9335bef686945c138b4e2552e9a31cde4",
+    "114498041b47a69e64b20d492395ee78504ddbb8f8bb6f83a8bdf7b3b9cbaf47",
+}
 
 
 def hook_command():
@@ -101,6 +108,9 @@ def install(root, *, memory_only, no_hooks):
             if "verification/memory.py" in previous or extra.splitlines()[0] in previous:
                 raise ValueError(f"Existing proof guidance in {guide} differs. Merge manually.")
             blocks.append(extra)
+        if installed and previous.count(LEGACY_CUDA_HINT) == 1 and LEGACY_CUDA_HINT in previous.splitlines():
+            previous = previous.replace(LEGACY_CUDA_HINT, CUDA_HINT, 1)
+            changes[guide] = previous
         if CUDA_HINT not in previous:
             if "verification/cuda.md" in previous:
                 raise ValueError(f"Existing CUDA guidance in {guide} differs. Merge manually.")
@@ -119,7 +129,7 @@ def install(root, *, memory_only, no_hooks):
             if current is not None:
                 current = current.replace("\r\n", "\n")
             if current is None or (installed and name == "verification/cuda.md"
-                                   and hashlib.sha256(current.encode()).hexdigest() == PREVIOUS_CUDA_GUIDE):
+                                   and hashlib.sha256(current.encode()).hexdigest() in PREVIOUS_CUDA_GUIDES):
                 changes[name] = content
             elif current != content:
                 raise ValueError(f"Existing {name} differs. Review and merge manually.")

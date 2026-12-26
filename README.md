@@ -7,7 +7,7 @@ This kit lets Codex keep a short project dictionary, choose how to enforce each 
 Installation requires Git and Python 3.9+. The optional hooks also require a POSIX shell. Run the following command from the target repository, replacing `/path/to/codex-project-memory` with the path to your copy of the kit.
 
 ```bash
-python3 -I /path/to/codex-project-memory/install.py .
+python3 -I "/path/to/codex-project-memory/install.py" .
 ```
 
 1. Review the diff. The installer adds guidance to the root `AGENTS.md` or active `AGENTS.override.md`, preserves a previous kit's `docs/agent-memory.md`, creates four files under `verification/` and merges three commands into `.codex/hooks.json`. It leaves unrelated hooks and existing rules alone. It refuses conflicting files. Include the project files in version control for teammates, taking care with private overrides. The examples stay in the kit.
@@ -20,10 +20,10 @@ Use `--no-hooks` to install the full instructions and runner while leaving hooks
 
 Full installations include a short reminder in the active project instructions. It points to `verification/cuda.md`, generated from the [CUDA sanitizer skill](cuda-sanitizer/SKILL.md). Rerun the installer to add this guidance to an earlier full installation. The existing runner and hook definitions stay unchanged. The personal skill also works in projects without the kit.
 
-For CUDA kernels, Codex can select NVIDIA Compute Sanitizer alongside ordinary correctness checks. The [CUDA example](examples/cuda/README.md) uses `make memcheck` to run the kernel under the sanitizer. On the tested WSL setup, the Conda environment named `cuda` contains the required tools and selects the host compiler. From the kit directory, run
+For CUDA kernels, Codex can select NVIDIA Compute Sanitizer alongside ordinary correctness checks. The [CUDA example](examples/cuda/README.md) uses `make memcheck` to run the kernel under the sanitizer. Use the CUDA environment configured for your system. With the toolkit available and a compatible GPU visible, run this from the kit directory.
 
 ```bash
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output make -C examples/cuda memcheck
+make -C examples/cuda memcheck
 ```
 
 The sanitizer is optional. Installing the kit does not require CUDA, start GPU jobs or change shell configuration.
@@ -72,14 +72,14 @@ The catalog example came from a fresh agent given an ordinary bug report and the
 
 ## Reproduce the tests
 
-The default suite uses Git, Python 3.9+, `cc` with C11, `c++` with C++17, [Bend 2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41) and the BendTT kernel. Projects without Bend rules need no Bend installation. The optional discovery test uses the Codex CLI. From the kit directory, run
+The default suite assumes a POSIX shell, symlink support and executable permissions. It uses Git, Python 3.9+, `cc` with C11, `c++` with C++17, [Bend 2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41) and the BendTT kernel. Projects without Bend rules need no Bend installation. The optional discovery test uses the Codex CLI. From the kit directory, run
 
 ```bash
 python3 -I -B -m unittest discover -s tests -v
 python3 -I -B bend2-proofs/scripts/check_examples.py
 ```
 
-The CUDA model and adapter tests run without a GPU. The live CUDA integration test is opt-in. On a machine with a visible NVIDIA GPU and a compatible CUDA toolkit, run the following from the kit root. The [CUDA example](examples/cuda/README.md) includes the compiler settings tested on Debian WSL and a standalone `make check` command.
+The CUDA model and adapter tests run without a GPU. The live CUDA integration test is opt-in. On a machine with a visible NVIDIA GPU and a compatible CUDA toolkit, run the following from the kit root. The [CUDA example](examples/cuda/README.md) explains how to select compilers and includes a standalone `make check` command.
 
 ```bash
 RUN_CUDA_TESTS=1 python3 -I -B tests/test_cuda.py -v

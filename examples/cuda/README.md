@@ -21,16 +21,15 @@ From this directory with Bend 2.0.41, BendTT, Python 3.9+, Make, a CUDA toolkit 
 make check
 ```
 
-On the tested Debian WSL setup, use the Conda environment named `cuda`. These commands work from an unactivated shell. The first runs the kernel comparisons and deliberate regressions. The second runs the valid kernels under NVIDIA Compute Sanitizer and requires both zero reported errors and matching results.
+Use the project's CUDA environment. The adapter uses `nvcc` on PATH by default and accepts `CUDACXX` and `CUDAHOSTCXX` to select the CUDA and host compilers. It builds with `-arch=native`, so the build process needs access to the target GPU.
+
+To run the valid kernels under NVIDIA Compute Sanitizer, use the following command. The adapter looks for `compute-sanitizer` on PATH and then beside the configured CUDA compiler.
 
 ```bash
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output make check
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output make memcheck
+make memcheck
 ```
 
-With `conda activate cuda` already in effect, use `make check` and `make memcheck` directly. The WSL test used CUDA 13.3 on an RTX 5070 Ti. Conda selects the host compiler during activation. When invoking the toolkit outside Conda, the adapter accepts `CUDACXX` for the compiler and `CUDAHOSTCXX` for the host compiler. On this WSL installation, `CUDACXX=/opt/miniconda3/envs/cuda/bin/nvcc CUDAHOSTCXX=/usr/bin/g++ make memcheck` also works. It looks for `compute-sanitizer` on PATH and then beside the configured compiler.
-
-Expect `ALL PROOFS CHECK`, `CONFORMANCE 100`, then two caught regressions from temporary copies of the [kernel](src/histogram.cu). Each copy still builds and the original Bend proof still passes.
+Both targets require `ALL PROOFS CHECK` and `CONFORMANCE 100`. The `memcheck` target also requires zero reported errors. The `check` target then reports two caught regressions from temporary copies of the [kernel](src/histogram.cu). Each copy still builds and the original Bend proof still passes.
 
 | Deliberate change | Expected failure on 65 samples |
 | --- | --- |
@@ -50,7 +49,7 @@ python3 -I install.py "$demo"
 cp -R examples/cuda/. "$demo/"
 cd "$demo"
 python3 -I verification/memory.py plan
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output python3 -I verification/memory.py check --strict
+python3 -I verification/memory.py check --strict
 ```
 
 Use the compiler environment appropriate to your host. When opening that checkout in Codex, review the hook commands and trust them using `/hooks`. The [registered rule](verification/decisions.json) covers the sources, Makefile, architecture record and verification folder. The hooks track edits. Codex runs the hardware checks with normal permissions. The model covers arbitrary positive grid widths, while the kernel checks sample 50 input and launch combinations twice each.

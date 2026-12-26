@@ -1,24 +1,21 @@
 ---
 name: cuda-sanitizer
-description: Use NVIDIA Compute Sanitizer when writing, changing, debugging or testing CUDA kernels, including .cu and .cuh code. Includes the working Debian WSL Conda cuda environment.
+description: Use NVIDIA Compute Sanitizer when writing, changing, debugging or testing CUDA kernels, including .cu and .cuh code.
 ---
 
 # CUDA kernel checks
 
-## Debian WSL
+## Use the project toolchain
 
-Start with the project's own build and test targets. On this WSL host use the existing Conda `cuda` environment directly, even from a fresh shell. It configures the host compiler. For a standalone test on the local RTX 5070 Ti, adapt these commands to the actual filenames.
+Prefer the project's build and GPU test targets. Use its configured CUDA architecture and host compiler. For source locations, enable `-lineinfo` when practical. Let the compiler resolve toolkit headers. Investigate dependencies only when needed.
+
+In the active CUDA environment, run a test executable that actually launches the changed kernel. Substitute its real name and arguments.
 
 ```bash
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output nvcc -std=c++17 -O2 -lineinfo -arch=sm_120 kernel_test.cu -o kernel_test
-/opt/miniconda3/bin/conda run -n cuda --no-capture-output compute-sanitizer --tool memcheck --error-exitcode 77 ./kernel_test
+compute-sanitizer --tool memcheck --error-exitcode 77 ./kernel_test
 ```
 
-- Try the build first. Skip routine PATH, version, device-node and driver probes. Investigate a specific dependency if the build or test fails. Let `nvcc` resolve headers such as `<cub/block/block_reduce.cuh>` through its include paths.
-- Compilation works in the sandbox. GPU runs here require the normal approval flow outside the sandbox. If hardware identification is actually needed, use `/usr/lib/wsl/lib/nvidia-smi` with GPU access. Keep the target architecture local to this test.
-- The kit's histogram example has a ready-made target. From `examples/cuda`, run `/opt/miniconda3/bin/conda run -n cuda --no-capture-output make memcheck`.
-
-For other hosts or project-specific environments, use the configured toolchain and GPU target. Look for `compute-sanitizer` on PATH or beside the configured `nvcc` if needed.
+If the tool is missing from PATH, check beside the configured CUDA compiler or use the project's environment manager. The kit's histogram example provides `make memcheck` in `examples/cuda`. Keep machine-specific paths and GPU target overrides in local settings.
 
 ## Select the check
 
