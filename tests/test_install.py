@@ -1,0 +1,201 @@
+"""Check installation and optional Codex discovery in disposable Git checkouts."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from threading import Timer
+import unittest
+
+
+KIT = Path(__file__).resolve().parents[1]
+
+
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="project memory ")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "checkout"
+        self.root.mkdir()
+        self.command("git", "init", "-q")
+        self.guide = self.root / "AGENTS.md"
+        self.table = self.root / "docs/agent-memory.md"
+        self.hooks = self.root / ".codex/hooks.json"
+        self.registry = self.root / "verification/decisions.json"
+
+    def command(self, *args, succeeds=True, env=None):
+        result = subprocess.run(args, cwd=self.root, capture_output=True,
+                                text=True, timeout=30, env=env)
+        self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
+        return result.stdout if succeeds else result.stderr
+
+    def install(self, *args, succeeds=True, directory="."):
+        return self.command(sys.executable, "-I", str(KIT / "install.py"), directory, *args,
+                            succeeds=succeeds)
+
+    def test_upgrade_from_markdown_keeps_existing_work(self):
+        self.guide.write_bytes(b"# Project\r\n")
+        self.install("--memory-only")
+        self.assertFalse(self.registry.parent.exists())
+        self.assertFalse(self.hooks.parent.exists())
+        self.table.write_text(self.table.read_text() + "| our | durable | decision | here |\n")
+        prior = self.guide.read_bytes()
+        self.assertTrue(prior.startswith(b"# Project\r\n"))
+        self.install(directory="docs")
+        self.assertTrue(self.guide.read_bytes().startswith(prior))
+        self.assertEqual(self.guide.read_text().count("## Project memory"), 1)
+        self.assertEqual(self.guide.read_text().count("## Architecture checks"), 1)
+        self.assertTrue(self.table.read_text().endswith("| our | durable | decision | here |\n"))
+        self.assertEqual(self.registry.read_bytes(), (KIT / "verification/decisions.json").read_bytes())
+        for name in ("project-memory.md", "memory.py"):
+            self.assertEqual((self.registry.parent / name).read_bytes(), (KIT / "verification" / name).read_bytes())
+        self.assertFalse((self.registry.parent / "bend").exists())
+        self.assertTrue(self.hooks.exists())
+
+    def test_override_and_no_hooks(self):
+        self.guide.write_text("Keep this\n")
+        override = self.root / "AGENTS.override.md"
+        override.write_text("Local instructions")
+        self.install("--no-hooks")
+        self.assertEqual(self.guide.read_text(), "Keep this\n")
+        self.assertTrue(override.read_text().startswith("Local instructions\n\n## Project memory"))
+        self.assertTrue(self.registry.exists())
+        self.assertFalse(self.hooks.parent.exists())
+
+    def test_add_cuda_guide_to_existing_full_install(self):
+        self.install()
+        old = "\n\n".join((KIT / name).read_text().strip()
+                           for name in ("instructions.md", "proof-instructions.md"))
+        self.guide.write_text(old + "\n")
+        cuda = self.root / "verification/cuda.md"
+        cuda.unlink()
+        previous = {path: path.read_bytes() for path in (self.registry, self.table, self.hooks)}
+        self.install()
+        self.assertIn("already installed", self.install())
+        self.assertTrue(self.guide.read_text().startswith(old))
+        self.assertEqual(self.guide.read_text().count("verification/cuda.md"), 1)
+        self.assertIn("conda run -n cuda", cuda.read_text())
+        self.assertEqual(previous, {path: path.read_bytes() for path in previous})
+        cuda.write_text("Custom project guidance")
+        self.assertIn("differs", self.install(succeeds=False))
+        self.assertEqual(cuda.read_text(), "Custom project guidance")
+
+    def test_installed_command_from_subdirectory_and_runner_change(self):
+        self.install()
+        events = json.loads(self.hooks.read_text())["hooks"]
+
+        def send(event):
+            command = events[event][-1]["hooks"][0]["command"]
+            payload = json.dumps({"session_id": "example", "hook_event_name": event})
+            return subprocess.run(["sh", "-c", command], cwd=self.root / "docs",
+                                  input=payload, capture_output=True, text=True, timeout=20)
+
+        self.assertEqual(json.loads(send("UserPromptSubmit").stdout), {})
+        (self.root / "docs/architecture").mkdir()
+        (self.root / "docs/architecture/example.md").write_text("Accepted")
+        self.assertEqual(json.loads(send("Stop").stdout)["decision"], "block")
+        (self.root / "verification/memory.py").write_text("print('runner executed')")
+        result = send("Stop")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Review changed", result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_preserve_registry_and_merge_hooks_once(self):
+        self.registry.parent.mkdir()
+        self.registry.write_text('{"version":1, "rules":{"ours":{"mode":"note"}}, "custom": 123}')
+        previous = self.registry.read_bytes()
+        self.hooks.parent.mkdir()
+        original = {"hooks": [{"type": "command", "command": "true"}]}
+        self.hooks.write_text(json.dumps({"hooks": {"Stop": [original], "PreToolUse": [original]}}))
+        self.install()
+        self.assertIn("already installed", self.install())
+        self.assertEqual(self.registry.read_bytes(), previous)
+        events = json.loads(self.hooks.read_text())["hooks"]
+        self.assertEqual(events["PreToolUse"], [original])
+        self.assertEqual(events["Stop"][0], original)
+        self.assertEqual(len(events["Stop"]), 2)
+        self.assertEqual(len(events["UserPromptSubmit"]), 1)
+        self.assertEqual(len(events["PostToolUse"]), 1)
+
+    def test_conflicts_precede_any_write(self):
+        self.hooks.parent.mkdir()
+        for bad in ("{", '{"hooks":[]}', '{"hooks":{},"hooks":{}}'):
+            self.hooks.write_text(bad)
+            self.install(succeeds=False)
+            self.assertFalse(self.guide.exists())
+            self.assertFalse(self.table.parent.exists())
+            self.assertFalse(self.registry.parent.exists())
+            self.assertEqual(self.hooks.read_text(), bad)
+        self.hooks.write_text("{}")
+        self.registry.parent.mkdir()
+        runner = self.registry.parent / "memory.py"
+        runner.write_text("our own runner")
+        self.assertIn("differs", self.install(succeeds=False))
+        self.assertEqual(runner.read_text(), "our own runner")
+        self.assertEqual(self.hooks.read_text(), "{}")
+        self.assertFalse(self.guide.exists())
+
+    def test_symlink_refused(self):
+        outside = self.root.parent / "elsewhere"
+        outside.mkdir()
+        self.hooks.parent.symlink_to(outside, target_is_directory=True)
+        self.assertIn("symlink", self.install(succeeds=False))
+        self.assertFalse(any(outside.iterdir()))
+        self.assertFalse(self.guide.exists())
+
+    def test_instruction_budget(self):
+        self.guide.write_text("x" * 32768)
+        self.assertIn("budget", self.install(succeeds=False))
+        self.assertEqual(self.guide.stat().st_size, 32768)
+        self.assertFalse(self.table.exists())
+
+    @unittest.skipUnless(shutil.which("codex"), "Codex CLI discovery is optional")
+    def test_codex_reads_instructions_and_discovers_untrusted_hooks(self):
+        self.install()
+        home = self.root.parent / "codex-home"
+        home.mkdir()
+        (home / "config.toml").write_text(
+            f'[projects.{json.dumps(str(self.root))}]\ntrust_level = "trusted"\n')
+        env = {**os.environ, "CODEX_HOME": str(home)}
+        prompt = self.command("codex", "debug", "prompt-input", "Update the project", env=env)
+        self.assertIn("verification/memory.py plan", prompt)
+        self.assertIn("docs/agent-memory.md", prompt)
+        self.assertIn("NVIDIA Compute Sanitizer", prompt)
+        self.assertIn("verification/cuda.md", prompt)
+        with subprocess.Popen(["codex", "app-server", "--stdio"], cwd=self.root, env=env,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True) as server:
+            def request(method, params, number=None):
+                msg = {"method": method, "params": params}
+                if number is not None:
+                    msg["id"] = number
+                print(json.dumps(msg), file=server.stdin, flush=True)
+                if number is not None:
+                    for line in server.stdout:
+                        reply = json.loads(line)
+                        if reply.get("id") == number:
+                            return reply["result"]
+                    self.fail("Codex app-server exited before its reply")
+
+            timeout = Timer(30, server.kill)
+            timeout.start()
+            try:
+                request("initialize", {"clientInfo": {"name": "example", "version": "1.0"},
+                                       "capabilities": {"experimentalApi": True}}, 0)
+                request("initialized", {})
+                entry, = request("hooks/list", {"cwds": [str(self.root)]}, 1)["data"]
+                self.assertFalse(entry["errors"])
+                project = [h for h in entry["hooks"] if h["source"] == "project"]
+                self.assertEqual({h["eventName"] for h in project},
+                                 {"userPromptSubmit", "postToolUse", "stop"})
+                self.assertTrue(all(h["trustStatus"] == "untrusted" for h in project))
+            finally:
+                timeout.cancel()
+                server.terminate()
+
+
+if __name__ == "__main__":
+    unittest.main()

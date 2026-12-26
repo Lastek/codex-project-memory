@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "decision_dirs": [
+    "docs/architecture",
+    "docs/adr",
+    "adr"
+  ],
+  "rules": {
+    "archive-final": {
+      "mode": "bend",
+      "decision": "docs/architecture/001-archive.md",
+      "reason": "Repeated publication of withdrawn items requires safety across arbitrary event histories. A small transition model allows induction and exhaustive comparison with the public C++ function.",
+      "inputs": [
+        "src",
+        "Makefile"
+      ],
+      "laws": [
+        "publish_draft",
+        "republish",
+        "archive_final"
+      ],
+      "coverage": "All three states crossed with both events in catalog::apply. Assumes serial calls for one item and valid enum values. Excludes concurrency and external storage.",
+      "check": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/archive-final/check.py"
+      ],
+      "regression": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/archive-final/check.py",
+        "--regression"
+      ],
+      "reviewed": "b732e28f7767209c9628ebef33c5d8cd8e780431d14c7eee0ea4186118e51942"
+    },
+    "catalog-library": {
+      "mode": "note",
+      "decision": "docs/architecture/002-implementation.md",
+      "reason": "The desktop client motivates a packaging preference. No additional testable boundary is specified.",
+      "reviewed": "3572ee36290da4883dc1ab6f8a38bc412831b4acd1a7877e9c081eb916544af3"
+    }
+  }
+}

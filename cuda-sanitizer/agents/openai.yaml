@@ -1,0 +1,4 @@
+interface:
+  display_name: "CUDA Compute Sanitizer"
+  short_description: "Check CUDA kernels on a real GPU with NVIDIA tools"
+  default_prompt: "Use $cuda-sanitizer to check the changed kernel with a focused GPU test."

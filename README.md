@@ -1,0 +1,98 @@
+# Project memory for Codex
+
+This kit lets Codex keep a short project dictionary, choose how to enforce each durable decision and write the checks in the same change. A repository can use several languages. Each decision records why a particular check is worth maintaining and which real code it covers.
+
+## Install once per repository
+
+Installation requires Git and Python 3.9+. The optional hooks also require a POSIX shell. Run the following command from the target repository, replacing `/path/to/codex-project-memory` with the path to your copy of the kit.
+
+```bash
+python3 -I /path/to/codex-project-memory/install.py .
+```
+
+1. Review the diff. The installer adds guidance to the root `AGENTS.md` or active `AGENTS.override.md`, preserves a previous kit's `docs/agent-memory.md`, creates four files under `verification/` and merges three commands into `.codex/hooks.json`. It leaves unrelated hooks and existing rules alone. It refuses conflicting files. Include the project files in version control for teammates, taking care with private overrides. The examples stay in the kit.
+2. Start a new Codex session so it loads the [project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md). In a trusted project, inspect the script and review the three project commands using [`/hooks` in the Codex CLI](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks). Codex skips untrusted commands. No global configuration changes are made.
+3. Work normally. A request such as “Fix archived items becoming visible again after a delayed publish” gives Codex enough context to investigate the applicable decision. It reviews the affected area as it works. For an immediate baseline across a large existing backlog, a one-time request such as “Review all existing architecture decisions and implement the justified checks” broadens that scope.
+
+Use `--no-hooks` to install the full instructions and runner while leaving hooks untouched. Use `--memory-only` for the earlier Markdown workflow. Neither option removes existing files. Repeating the same install is safe. To remove the integration, remove only the two added guidance sections and the three matching hook entries. Keep useful records and tests, including any verification files they need.
+
+## Checking CUDA kernel changes
+
+Full installations include a short reminder in the active project instructions. It points to `verification/cuda.md`, generated from the [CUDA sanitizer skill](cuda-sanitizer/SKILL.md). Rerun the installer to add this guidance to an earlier full installation. The existing runner and hook definitions stay unchanged. The personal skill also works in projects without the kit.
+
+For CUDA kernels, Codex can select NVIDIA Compute Sanitizer alongside ordinary correctness checks. The [CUDA example](examples/cuda/README.md) uses `make memcheck` to run the kernel under the sanitizer. On the tested WSL setup, the Conda environment named `cuda` contains the required tools and selects the host compiler. From the kit directory, run
+
+```bash
+/opt/miniconda3/bin/conda run -n cuda --no-capture-output make -C examples/cuda memcheck
+```
+
+The sanitizer is optional. Installing the kit does not require CUDA, start GPU jobs or change shell configuration.
+
+## What becomes automatic
+
+The [short instructions](proof-instructions.md) direct Codex to run a local inventory and follow the [decision procedure](verification/project-memory.md) without a special prompt. It reads accepted decisions, looks for new durable constraints in the task and code, and chooses the least expensive adequate check. The runner inventories files. Codex supplies the architectural judgment and writes the adapter. Watch for misclassified decisions, especially when the intent is implicit.
+
+| Choice | Example | Required evidence |
+| --- | --- | --- |
+| Bend | Every event sequence after archiving leaves the item archived | Named laws, a BendTT verdict, an executable comparison with production code and a negative regression |
+| Native | A framework already enforces a direct dependency restriction | A focused test, build or linter command |
+| Note | Why a desktop client shares a C++ library | Reason and link to the decision |
+| Deferred | The rule concerns a service whose behavior cannot yet be observed | Explicit blocker and condition for revisiting |
+
+The project table indexes decisions, recurring terms and verified lessons with short keys. It should stay readable in a new session. See [the C++ example table](examples/catalog/docs/agent-memory.md) and its [machine-readable rules](examples/catalog/verification/decisions.json). A correction that reveals a missing case should leave behind a regression and a revised entry. For policy changes, revise the rationale and affected evidence together. Keep proposals distinct from accepted requirements.
+
+## Running the checks
+
+Run these from the installed project's Git root. Codex uses the same commands.
+
+```bash
+python3 -I verification/memory.py plan
+python3 -I verification/memory.py check
+python3 -I verification/memory.py check --strict
+```
+
+- `plan` reports source extensions, build hints, registered checks and unclassified records. Use `plan --all` to expand the decision list. The default scan covers Markdown, MDX, AsciiDoc and reStructuredText under `docs/architecture`, `docs/adr` and `adr`, skipping index, README and template files. Customize `decision_dirs` or link other records explicitly. Hints are independent of the languages supported by a specific compiler.
+- `review KEY` records the current decision text hash after review. Editing a registered decision invalidates the previous review. This records what Codex read. It gives no approval authority.
+- `check KEY` runs one rule. `check` runs all registered checks fresh, flags missing evidence and reports uncovered decisions. `check --strict` also fails on unclassified records and deferrals. Add it to CI after reviewing the backlog. Review the commands and provide the required compilers and runtimes in a suitable isolated environment. Each command has a five-minute timeout. An empty registry with no detected decisions has no executable coverage.
+- The hook for `UserPromptSubmit` takes a baseline. `PostToolUse` reminds Codex once after a detected edit. `Stop` can request one corrective pass when a decision or checked input changed and evidence is missing. It also flags removals and changes from an executable rule to a note. It leaves unchanged pre-existing issues alone. It cannot guarantee that the agent resolves the problem. Use CI to enforce checks before merging.
+- Hook commands verify the runner's content hash. Review any changed runner before updating its matching commands and trusting them again. Hooks inspect files and local results. Application commands execute through `check` under normal development permissions. The ignored `.project-memory-cache/` holds disposable local state. Digests cover the rule definition, decision, runner, Bend folder and listed inputs. Include every relevant component and build dependency. Keep those paths narrow for large projects. Local results can be stale if a toolchain or undeclared dependency changes. CI always runs the checks again.
+
+## Evidence from four working projects
+
+| Example | What Bend proves | What the adapter measures |
+| --- | --- | --- |
+| [Python layer isolation](examples/imports/docs/architecture/domain-isolation.md) | No permitted internal path of any finite length leads from Domain to Store | [Parse source](examples/imports/verification/bend/domain-isolation/check.py) and check four distinct cross-layer edges against that same policy |
+| [C and Python retries](examples/polyglot/docs/architecture/retry-owner.md) | Across arbitrary finite traces, sends are bounded by worker ticks and settled invoices stay quiet | [Compile C and call Python](examples/polyglot/verification/bend/retry-owner/check.py) for nine valid state and signal pairs each, checking 18 results |
+| [C++ catalog](examples/catalog/docs/architecture/001-archive.md) | No later event can restore an archived item | [Compile and call the public API](examples/catalog/verification/bend/archive-final/check.py) for six transitions, then reproduce the old failure in a temporary copy |
+| [CUDA grid-stride histogram](examples/cuda/README.md) | Each index maps to one legal thread and loop iteration at any positive grid width | [Run a compiled GPU kernel](examples/cuda/verification/bend/grid-stride/check.py) for 100 launches, then catch a duplicate count and a one-past-the-end access in padded buffers |
+
+The catalog example came from a fresh agent given an ordinary bug report and the installed project instructions. The agent chose a proof for the archive rule and a note for the packaging decision. The adapter caught the broken C++ implementation even while the theorem passed. That trial demonstrates one successful run. It cannot predict every future classification.
+
+**The proof covers the model.** The link to real software depends on the adapter and assumptions. Static import extraction can miss runtime loading. Exhaustive state and event pairs assume a complete description of state. A count alone cannot prove faithful extraction. Review the specification, observation functions, adapter, inputs and regression alongside the code. A missing tool or unobservable boundary belongs in the reported gaps.
+
+## Reproduce the tests
+
+The default suite uses Git, Python 3.9+, `cc` with C11, `c++` with C++17, [Bend 2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41) and the BendTT kernel. Projects without Bend rules need no Bend installation. The optional discovery test uses the Codex CLI. From the kit directory, run
+
+```bash
+python3 -I -B -m unittest discover -s tests -v
+python3 -I -B bend2-proofs/scripts/check_examples.py
+```
+
+The CUDA model and adapter tests run without a GPU. The live CUDA integration test is opt-in. On a machine with a visible NVIDIA GPU and a compatible CUDA toolkit, run the following from the kit root. The [CUDA example](examples/cuda/README.md) includes the compiler settings tested on Debian WSL and a standalone `make check` command.
+
+```bash
+RUN_CUDA_TESTS=1 python3 -I -B tests/test_cuda.py -v
+```
+
+To try an example in a new disposable checkout, install the kit first and overlay the example as its application.
+
+```bash
+demo=$(mktemp -d)
+git init -q "$demo"
+python3 -I install.py "$demo" --no-hooks
+cp -R examples/catalog/. "$demo/"
+(cd "$demo" && python3 -I verification/memory.py check --strict)
+```
+
+The bundled [Bend skill](bend2-proofs/SKILL.md) includes small worked proofs. The [Bend guide](https://github.com/bendlang/bend/blob/v2.0.41/guide/GUIDE.md#laws-and-proofs) explains laws and proofs. The runner requires `--verdict`, which checks translated terms with BendTT. The [translation itself is outside the proof](https://github.com/bendlang/bend/blob/v2.0.41/README.md#limitations). A fresh kernel build for this version needs Lean and leanc 4.34.0, or provide a prebuilt kernel via `BENDTT`.

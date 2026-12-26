@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "decision_dirs": [
+    "docs/architecture",
+    "docs/adr",
+    "adr"
+  ],
+  "rules": {
+    "retry-owner": {
+      "mode": "bend",
+      "decision": "docs/architecture/retry-owner.md",
+      "reason": "Bound dispatches across arbitrary event sequences and compare both implementations.",
+      "inputs": [
+        "src",
+        "tests/test_conformance.py"
+      ],
+      "laws": [
+        "dispatch",
+        "no_overlap",
+        "timeout_rearms",
+        "timeout_never_sends",
+        "ack_settles",
+        "settled_is_quiet",
+        "worker_bound"
+      ],
+      "coverage": "All nine phase and signal pairs per controller in C and Python. Sequential dispatch only.",
+      "check": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/retry-owner/check.py"
+      ],
+      "regression": [
+        "python3",
+        "-I",
+        "-B",
+        "tests/test_conformance.py"
+      ],
+      "reviewed": "62142b4c59ac24eeee222f2ef0986d208324cf7f8aa8173053736aa8c03f90a0"
+    }
+  }
+}

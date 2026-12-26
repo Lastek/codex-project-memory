@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bend 2 proofs"
+  short_description: "Check architecture rules and code with Bend 2"
+  default_prompt: "Use $bend2-proofs to formalize an invariant and test it against a regression."

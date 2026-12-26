@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "decision_dirs": [
+    "docs/architecture",
+    "docs/adr",
+    "adr"
+  ],
+  "rules": {
+    "domain-isolation": {
+      "mode": "bend",
+      "decision": "docs/architecture/domain-isolation.md",
+      "reason": "Checking each direct edge alone misses transitive violations.",
+      "inputs": [
+        "src/shop"
+      ],
+      "laws": [
+        "api_uses_storage_through_service",
+        "domain_uses_core",
+        "domain_cannot_reach_storage"
+      ],
+      "coverage": "Static cross-layer imports in shop. Dynamic loading and external packages excluded.",
+      "check": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/domain-isolation/check.py"
+      ],
+      "regression": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/domain-isolation/test_regression.py"
+      ],
+      "reviewed": "95bf7b8dcf923dd2fa30c3ba6e738d0b086439fad709801b8571eeb9890dd33b"
+    }
+  }
+}

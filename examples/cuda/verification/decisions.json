@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "decision_dirs": [
+    "docs/architecture",
+    "docs/adr",
+    "adr"
+  ],
+  "rules": {
+    "grid-stride": {
+      "mode": "bend",
+      "decision": "docs/architecture/grid-stride.md",
+      "reason": "The same grid-stride assignment must cover every index exactly once for arbitrary positive grid widths.",
+      "inputs": [
+        "src",
+        "Makefile"
+      ],
+      "laws": [
+        "in_grid",
+        "coverage",
+        "lane_inverse",
+        "round_inverse"
+      ],
+      "coverage": "100 CUDA launches across 50 cases. Traced ownership, per-index counts, shared bins and an end guard. Finite GPU tests, 1D grids only.",
+      "check": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/grid-stride/check.py"
+      ],
+      "regression": [
+        "python3",
+        "-I",
+        "-B",
+        "verification/bend/grid-stride/check.py",
+        "--regression"
+      ],
+      "reviewed": "a9646b2f299ab458289b87ff8860d1b02dc3e5a3bacb554100bcfea33ab7b1c6"
+    }
+  }
+}
