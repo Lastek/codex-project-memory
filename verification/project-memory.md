@@ -19,6 +19,14 @@ Read this on demand. Work from the Git root. Keep the quick lookup in `docs/agen
 
 For mixed decisions split independent properties into separate keys. Mention meaningful limits. When a bug escapes, reproduce it, improve the observation or specification as appropriate and retain a regression. Review the classification when the decision, exceptions, implementation language or observability changes. Never weaken a law, narrow inputs or downgrade a rule just to pass a check.
 
+## Preserve coverage when extending tests
+
+Before editing tests, identify existing regression cases and run the affected suite when possible. Keep each case's starting conditions, input form, data and assertions. When refactoring, map each old case to an equivalent check in the new suite. Explain any case retired because the accepted contract changed. Review the test diff and rerun the suite.
+
+For both native tests and conformance adapters, run the same relevant cases through **every supported input form** that promises equivalent behavior. Use fresh inputs and check each result against the expected outcome. For example, keep the list regression and also run it with a fresh single-pass iterator. Include empty input and a case where dropping the first item changes the answer. Preserve any intentional differences in behavior.
+
+For distinct input paths, try breaking just one form at a time in a temporary copy. Confirm the check fails for the intended mismatch and identifies the affected form. Report which forms and cases ran and any gaps.
+
 ## Record the evidence
 
 Apply the same rubric to reusable engineering approaches learned from corrections. A lesson can cite a test or an existing decision without creating another ADR or rule. When a check misses a bug, keep the smallest revealing case in the regression and link it from the lesson. State when the lesson applies and what to do next time.
@@ -59,7 +67,7 @@ Never count a second hand-written implementation, text search alone or a stale f
 ### When order or shared code matters
 
 - **Sequences.** A replay that ignores every event can still keep a terminal state stable. Add a law requiring useful work from the whole sequence. If order matters, find two orders of the same events with different outcomes. Compare the real batch API with the exact Bend sequence function in the law. Rebuilding both sides from single steps can hide a broken replay.
-- **Coverage.** Separate exhaustive single steps from sampled histories. Exercise empty input and single-pass iterators when supported. Include a long, quiet prefix followed by an event that changes the answer beyond the short cases. Try dropping the suffix. For a model-only regression, try ignoring all events and check the named law and adapter independently.
+- **Coverage.** Separate exhaustive single steps from sampled histories. For each supported batch form, include a long, quiet prefix followed by an event that changes the answer beyond the short cases. Try dropping the suffix. For a model-only regression, try ignoring all events and check the named law and adapter independently.
 - **Required delegation.** Only when the decision requires a shared implementation, test that link directly. For example, replace the shared operation at its call site with a spy returning distinctive values. Check call order, arguments and use of the results. Equal outputs alone allow a duplicate implementation. A test that fails to apply a mutation or compile the fixture shows a broken test setup.
 
 ## Register and verify

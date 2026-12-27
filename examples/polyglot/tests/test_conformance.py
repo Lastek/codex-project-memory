@@ -53,17 +53,31 @@ class RetryChecks(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("controller", self.root / "src/controller.py")
         controller = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(controller)
-        # Distinctive results expose a copy of the logic, even if it also calls step.
-        with patch.object(controller, "step", side_effect=[
-            ("settled", 0), ("pending", 1), ("idle", 1),
-        ]) as step:
-            self.assertEqual(controller.sends(iter(()), "idle"), 0)
-            step.assert_not_called()
-            actual = controller.sends(iter(("worker", "timeout", "ack")), "idle")
-        self.assertEqual(step.call_args_list, [
-            call("worker", "idle"), call("timeout", "settled"), call("ack", "pending"),
-        ], "Batch must call step once per signal and use its returned phase")
-        self.assertEqual(actual, 2, "Batch must sum the counts returned by step")
+        for form in (list, iter):
+            with self.subTest(form=form.__name__):
+                # Distinctive results expose a copy of the logic, even if it also calls step.
+                with patch.object(controller, "step", side_effect=[
+                    ("settled", 0), ("pending", 1), ("idle", 1),
+                ]) as step:
+                    self.assertEqual(controller.sends(form(()), "idle"), 0)
+                    step.assert_not_called()
+                    actual = controller.sends(form(("worker", "timeout", "ack")), "idle")
+                self.assertEqual(step.call_args_list, [
+                    call("worker", "idle"), call("timeout", "settled"), call("ack", "pending"),
+                ], "Batch must call step once per signal and use its returned phase")
+                self.assertEqual(actual, 2, "Batch must sum the counts returned by step")
+
+    def test_list_drops_first_signal(self):
+        self.replace("src/controller.py", "for signal in signals:",
+                     "if isinstance(signals, list):\n        signals = signals[1:]\n    for signal in signals:")
+        self.reject("Python list sends from idle on ('worker', 'timeout', 'worker') "
+                    "returned 1, Bend requires 2")
+
+    def test_iterator_drops_first_signal(self):
+        self.replace("src/controller.py", "for signal in signals:",
+                     "if iter(signals) is signals:\n        next(signals, None)\n    for signal in signals:")
+        self.reject("Python iterator sends from idle on ('worker', 'timeout', 'worker') "
+                    "returned 1, Bend requires 2")
 
     def test_batch_truncation(self):
         self.replace("src/controller.py", "for signal in signals:",
