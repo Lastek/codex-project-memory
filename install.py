@@ -14,10 +14,28 @@ LEGACY_CUDA_HINT = (
     "When writing or changing CUDA kernels, consider NVIDIA Compute Sanitizer on a focused "
     "GPU test. See `verification/cuda.md` for tool selection and the Conda `cuda` environment."
 )
-# Upgrade only unedited copies of previously distributed CUDA guides.
-PREVIOUS_CUDA_GUIDES = {
-    "aa6ed7d58588c6c2e9419d9703975ac9335bef686945c138b4e2552e9a31cde4",
-    "114498041b47a69e64b20d492395ee78504ddbb8f8bb6f83a8bdf7b3b9cbaf47",
+LEGACY_EVIDENCE_HINT = (
+    "Record accepted decisions and reusable engineering lessons even without a Bend proof. "
+    "Start each new or revised Evidence cell with `Unproven` and cite the decision, test or observation. "
+    "Use `Model proven` only for a claim covered by a named Bend law after a fresh `PASS key (bend)` for that rule. "
+    "Link the proof and implementation check. Keep broader advice separate. Restore `Unproven` if evidence "
+    "goes stale or checks fail, and report the gap. Definitions need no label."
+)
+LEGACY_TABLE_HINT = (
+    "Start decision and lesson evidence with `Unproven` by default. "
+    "`Model proven` covers only the named Bend law. Cite other evidence either way."
+)
+# Upgrade only unedited copies of previously distributed guides.
+PREVIOUS_GUIDES = {
+    "verification/project-memory.md": {
+        "c53b2c396a912f94e0501b4ccac55c5c67c97ccdff8a8b002bf869f28038b022",
+        "9bc330c2486aede45f09c17ca8c553051bf0fb4137a1f8c06946069371a7634b",
+        "64a1fd1ececf2140eeac294ababf62420eeb16753eed6a93897c3e6f1075d0bf",
+    },
+    "verification/cuda.md": {
+        "aa6ed7d58588c6c2e9419d9703975ac9335bef686945c138b4e2552e9a31cde4",
+        "114498041b47a69e64b20d492395ee78504ddbb8f8bb6f83a8bdf7b3b9cbaf47",
+    },
 }
 
 
@@ -96,12 +114,26 @@ def install(root, *, memory_only, no_hooks):
     if not installed and ("## project memory" in previous.lower() or "docs/agent-memory.md" in previous):
         raise ValueError(f"Project memory guidance already exists in {guide}. Merge manually.")
     table = "docs/agent-memory.md"
-    if read(table) is None:
+    current_table = read(table)
+    if current_table is None:
         changes[table] = template("table.md")
     elif not installed:
         raise ValueError(f"Existing {table} left untouched. Review and merge manually.")
+    elif LEGACY_TABLE_HINT in current_table.splitlines()[:4]:
+        hint = next(line for line in template("table.md").splitlines() if line.startswith("Label decision"))
+        changes[table] = current_table.replace(LEGACY_TABLE_HINT, hint, 1)
 
     blocks = [] if installed else [base]
+    evidence = template("evidence-instructions.md").strip()
+    if evidence not in previous.replace("\r\n", "\n"):
+        if installed and previous.count(LEGACY_EVIDENCE_HINT) == 1 and LEGACY_EVIDENCE_HINT in previous.splitlines():
+            newline = "\r\n" if "\r\n" in previous else "\n"
+            previous = previous.replace(LEGACY_EVIDENCE_HINT, evidence.replace("\n", newline), 1)
+            changes[guide] = previous
+        elif "PASS key (bend)" in previous or "`Empirically verified`" in previous:
+            raise ValueError(f"Existing evidence guidance in {guide} differs. Merge manually.")
+        else:
+            blocks.append(evidence)
     if not memory_only:
         extra = template("proof-instructions.md").strip()
         if extra not in previous.replace("\r\n", "\n"):
@@ -128,8 +160,8 @@ def install(root, *, memory_only, no_hooks):
             current = read(name)
             if current is not None:
                 current = current.replace("\r\n", "\n")
-            if current is None or (installed and name == "verification/cuda.md"
-                                   and hashlib.sha256(current.encode()).hexdigest() in PREVIOUS_CUDA_GUIDES):
+            previous_versions = PREVIOUS_GUIDES.get(name, ())
+            if current is None or (installed and hashlib.sha256(current.encode()).hexdigest() in previous_versions):
                 changes[name] = content
             elif current != content:
                 raise ValueError(f"Existing {name} differs. Review and merge manually.")
@@ -152,9 +184,9 @@ def install(root, *, memory_only, no_hooks):
     if blocks:
         separator = "" if not previous else ("\n" if previous.endswith("\n") else "\n\n")
         updated = previous + separator + "\n\n".join(blocks) + "\n"
-        if len(updated.encode()) > 32768:
-            raise ValueError("This would exceed Codex's default instruction budget. Shorten the guide first.")
         changes[guide] = updated
+    if guide in changes and len(changes[guide].encode()) > 32768:
+        raise ValueError("This would exceed Codex's default instruction budget. Shorten the guide first.")
 
     for name, content in changes.items():
         path = root / name

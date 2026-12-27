@@ -41,6 +41,22 @@ The [short instructions](proof-instructions.md) direct Codex to run a local inve
 
 The project table indexes decisions, recurring terms and verified lessons with short keys. It should stay readable in a new session. See [the C++ example table](examples/catalog/docs/agent-memory.md) and its [machine-readable rules](examples/catalog/verification/decisions.json). A correction that reveals a missing case should leave behind a regression and a revised entry. For policy changes, revise the rationale and affected evidence together. Keep proposals distinct from accepted requirements.
 
+### What the evidence labels mean
+
+**A memory needs no Bend proof.** Start each decision or engineering lesson with one label in the Evidence column. The label describes support for the claim. Acceptance is recorded separately. Definitions need no label.
+
+| Label | When to use it | [Catalog example](examples/catalog/docs/agent-memory.md) |
+| --- | --- | --- |
+| Unproven | Cite the rationale or gap when direct evidence is missing or stale. | The desktop client motivates a packaging choice. |
+| Empirically verified | Link the exact test or benchmark, give a rerun command and record the scope and result of a fresh run. | All six C++ transitions matched. With the guard removed, the comparison caught a delayed Publish restoring an archived item. |
+| Model proven | Cite the applicable named law, proof and implementation comparison after a fresh `PASS KEY (bend)`. | `archive_final` establishes that no later event restores publication in the model. |
+
+Keep claims within the tested cases or proven assumptions. For a performance claim, link the measured results, workload, environment and baseline. A green suite alone gives the next agent too little information to reproduce an observation.
+
+When there is a useful generalization, link a **[Hypothetical Proof](examples/catalog/docs/architecture/001-archive.md#hypothetical-proof)**. Outline the proposed law, assumptions, proof method and comparison with real code. This leaves the evidence label unchanged and creates no check or deferral. Skip it when formalization would add little.
+
+The [installed instructions](evidence-instructions.md) tell Codex to revisit affected labels. The runner checks registered rules and leaves Markdown labels to Codex. Native checks and notes can pass strict mode without Bend. Required checks still apply. Reinstall to update earlier projects. Existing memory rows are preserved until reviewed.
+
 ## Running the checks
 
 Run these from the installed project's Git root. Codex uses the same commands.

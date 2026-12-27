@@ -13,9 +13,29 @@ Read this on demand. Work from the Git root. Keep the quick lookup in `docs/agen
 | `bend` | A consequential or recurring constraint, a precise property over many cases, a small faithful model, a reliable observation of real code, and a benefit beyond an ordinary test | Write the model, laws, proof, conformance adapter and negative test now. Good candidates include transitive dependency limits, state-machine safety across arbitrary traces and algebraic invariants. |
 | `native` | The compiler, linter, schema validator, focused regression test or benchmark checks the requirement adequately | Use or add the project's own test and register the executable command. Prefer this for a direct import ban, one example, or an empirical threshold. |
 | `note` | Rationale, terminology, a preference, an unaccepted proposal or a superseded decision | Record status and why executable checking adds little. Reconsider proposals on acceptance. Skip routine changes entirely. |
-| `deferred` | A check matters but the meaning, model, toolchain or observable boundary is missing | Record the exact blocker and what would resolve it. Add any useful native coverage separately. Revisit on the next relevant change. |
+| `deferred` | A required check is blocked by missing meaning, model, toolchain or observable boundary | Record the exact blocker and what would resolve it. Add any useful native coverage separately. Revisit on the next relevant change. |
+
+**Bend is optional for recording a memory.** If native checks are adequate, stop there. A possible stronger theorem, missing Bend installation or an `Unproven` label alone never warrants a deferred rule. Reserve deferral for a real gap in required coverage. Keep existing Bend obligations in force.
 
 For mixed decisions split independent properties into separate keys. Mention meaningful limits. When a bug escapes, reproduce it, improve the observation or specification as appropriate and retain a regression. Review the classification when the decision, exceptions, implementation language or observability changes. Never weaken a law, narrow inputs or downgrade a rule just to pass a check.
+
+## Record the evidence
+
+Apply the same rubric to reusable engineering approaches learned from corrections. A lesson can cite a test or an existing decision without creating another ADR or rule. Record it even when a formal proof adds little.
+
+Start each Evidence cell with the label supported by the specific claim. Split claims when support differs. A decision can be accepted with any label.
+
+- `Unproven` covers rationale, preferences and claims without current, directly applicable results. Cite the source or blocker. A test exercising the chosen design cannot establish that the design is preferable.
+- `Empirically verified` covers what a fresh run actually observed. Link the exact test or benchmark, identify the case, give the reproducible command from the Git root and state the inputs, observed outcome and limits. For registered rules run `python3 -I verification/memory.py check KEY` and inspect the underlying test. Include relevant versions, hardware, workload, baseline and units for measurements. Keep lengthy details in a linked, versioned report. A bare pass, skipped or empty suite, unrelated green check, inaccessible log or local cache is insufficient.
+- `Model proven` requires a fresh `PASS KEY (bend)` and laws that establish the stated claim. Name the laws, link the decision, proof and real-code check, and describe the observed scope separately. A lesson may cite the same law by key.
+
+Recheck affected entries after changes to the claim, inputs, environment, test or proof. If support lapses, use `Unproven` and explain the gap. Preserve required checks and report failures. Only record a narrower empirical observation if it has independent, current evidence.
+
+### Hypothetical Proof
+
+When a precise generalization would be useful but a proof is optional, link a short **Hypothetical Proof** section in the supporting decision or engineering note. State the proposed law and assumptions, a proof strategy, and how to compare the model with production code. Explain what would make the proof worth implementing. Skip it for preferences and purely empirical questions such as throughput on particular hardware.
+
+Keep the current evidence label. A proposal contributes no evidence, needs no registry entry or deferral, and cannot replace a required proof. Revisit it when the assumptions or stakes change.
 
 ## Build a Bend rule
 

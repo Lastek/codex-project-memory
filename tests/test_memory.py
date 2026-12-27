@@ -1,12 +1,14 @@
 """Exercise the installed runner's public CLI and hooks in temporary Git trees."""
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 KIT = Path(__file__).resolve().parents[1]
@@ -74,6 +76,23 @@ class MemoryTest(unittest.TestCase):
         self.cli("check", fails=True)
         self.cli("review", "order")
         self.cli("check", "--strict")
+
+    def test_only_registered_bend_rules_need_bend_in_strict_mode(self):
+        tools = self.root / "tools"
+        tools.mkdir()
+        (tools / "git").symlink_to(shutil.which("git"))
+        self.write("test_order.py", "import shutil\nassert shutil.which('bend') is None\n")
+        with patch.dict(os.environ, PATH=str(tools)):
+            self.assertIsNone(shutil.which("bend"))
+            self.decision("note")
+            self.assertIn("NOTE order", self.cli("check", "--strict"))
+            self.decision("native", inputs=["test_order.py"],
+                          check=[sys.executable, "-I", "test_order.py"])
+            self.assertIn("PASS order (native)", self.cli("check", "--strict"))
+            self.example("catalog")
+            failure = self.cli("check", "archive-final", fails=True)
+            self.assertIn("FAIL archive-final", failure)
+            self.assertIn("'bend'", failure)
 
     def test_changed_inputs_need_fresh_results_and_hooks_never_run_checks(self):
         source = self.write("src/orders.txt", "first")
@@ -144,6 +163,26 @@ raise SystemExit(int(Path('src/orders.txt').read_text() == 'bad'))
         self.example("polyglot")
         self.assertIn("CONFORMANCE 18", self.cli("check", "--strict"))
 
+    def test_catalog_evidence_points_to_the_registered_regression(self):
+        self.example("catalog")
+        rows = (self.root / "docs/agent-memory.md").read_text().splitlines()
+        evidence = {row.split("|")[1].strip(): row.split("|")[-2].strip()
+                    for row in rows if row.startswith("|")}
+        self.assertTrue(evidence["archive-final"].startswith("Model proven"))
+        self.assertIn("`archive_final`", evidence["archive-final"])
+        self.assertIn("archive-final/PROOF.bend", evidence["archive-final"])
+        self.assertTrue(evidence["catalog-library"].startswith("Unproven"))
+        observation = evidence["check-replay"]
+        self.assertTrue(observation.startswith("Empirically verified"))
+        rule = json.loads(self.registry.read_text())["rules"]["archive-final"]
+        self.assertIn(f"`{' '.join(rule['regression'])}`", observation)
+        self.assertIn("[regression()](../verification/bend/archive-final/check.py)", observation)
+        self.assertIn("6/6 matched", observation)
+        self.assertIn("Archived + Publish returned Public", observation)
+        decision = self.root / rule["decision"]
+        self.assertIn(f"[Hypothetical Proof](architecture/{decision.name}#hypothetical-proof)", observation)
+        self.assertIn("## Hypothetical Proof", decision.read_text())
+
     def test_catalog(self):
         self.example("catalog")
         output = self.cli("check", "--strict")
@@ -151,7 +190,10 @@ raise SystemExit(int(Path('src/orders.txt').read_text() == 'bad'))
         self.assertIn("NOTE catalog-library", output)
         source = self.root / "src/catalog.cpp"
         source.write_text(source.read_text().replace("before == State::Archived || ", ""))
-        self.assertIn("expected Archived, got Public", self.cli("check", fails=True))
+        failure = self.cli("check", fails=True)
+        self.assertIn("BendTT verified", failure)
+        self.assertIn("expected Archived, got Public", failure)
+        self.assertNotIn("PASS archive-final (bend)", failure)
 
     def test_imports_and_missing_evidence(self):
         self.example("imports")

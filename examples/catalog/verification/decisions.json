@@ -33,7 +33,7 @@
         "verification/bend/archive-final/check.py",
         "--regression"
       ],
-      "reviewed": "b732e28f7767209c9628ebef33c5d8cd8e780431d14c7eee0ea4186118e51942"
+      "reviewed": "12386f4e159cefc4284cc69fcef16d555ef47a689ada6f0555eab6405282334d"
     },
     "catalog-library": {
       "mode": "note",
