@@ -1,7 +1,9 @@
 """Exercise the real adapter and proof with isolated changes to temporary copies."""
 
 import importlib.util
+from itertools import product
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
@@ -47,7 +49,38 @@ class RetryChecks(unittest.TestCase):
         self.assertIn("ALL PROOFS CHECK", proof.stdout)
         result = self.adapter()
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(result.stdout.splitlines()[-1], "CONFORMANCE 33")
+        self.assertIn("1092 exhaustive through length 5, 183 stratified samples", result.stdout)
+        self.assertEqual(result.stdout.splitlines()[-1], "CONFORMANCE 3843")
+
+    def test_generated_coverage(self):
+        histories = runpy.run_path(str(self.root / RULE / "check.py"))["histories"]
+        cases = histories()
+        self.assertEqual(cases, histories())
+        self.assertEqual(len(cases), len(set(cases)))
+        phases = ("idle", "pending", "settled")
+        alphabet = ("worker", "timeout", "ack")
+        for phase in phases:
+            for length in range(6):
+                observed = {es for s, es in cases if s == phase and len(es) == length}
+                self.assertEqual(observed, set(product(alphabet, repeat=length)))
+        suffix = ("pending", ("worker",) * 64 + ("timeout", "worker"))
+        self.assertIn(suffix, cases)
+        samples = [(s, es) for s, es in cases if len(es) > 5 and (s, es) != suffix]
+        self.assertCountEqual([(s, len(es)) for s, es in samples],
+                              list(product(phases, range(6, 67))))
+        self.assertTrue(all(set(es) <= set(alphabet) for _, es in samples))
+        self.assertNotEqual(set(cases), set(histories(seed=42)))
+
+    def test_exhaustive_cases_detect_short_batch_defect(self):
+        self.replace("src/controller.py", "total = 0",
+                     'total = int(signals == ["worker"] * 5)')
+        self.reject("Python list sends from idle on ('worker', 'worker', 'worker', 'worker', 'worker') "
+                    "returned 2, Bend requires 1")
+
+    def test_samples_detect_long_batch_defect(self):
+        self.replace("src/controller.py", "total = 0",
+                     "total = int(isinstance(signals, list) and len(signals) == 37)")
+        self.reject("Python list sends from idle")
 
     def test_batch_uses_step(self):
         spec = importlib.util.spec_from_file_location("controller", self.root / "src/controller.py")

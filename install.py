@@ -37,6 +37,8 @@ PREVIOUS_RUNNER = "e1ce0fa161fc689a09645f810597252fb34140802f57a38d1953f479a1a9e
 PREVIOUS_FILES = {
     "verification/memory.py": {PREVIOUS_RUNNER},
     ".agents/skills/bend2-proofs/SKILL.md": {
+        "aa05125b579597e539992aca01ace9996cd657fe44cadf942cfff2d766aea1b5",
+        "9e4c2b9643ce37abd08ea949d9a84e569a082d384a05060ec02b0a466621d04e",
         "3509c779013d556d5998b2f2d08512a85aeda8d5d49f5bfb8bed8069d9d0b765",
         "adeeefd8f86c801e1a07e76c9342cc291e1a1aeb7d83fa016d05a23ebc65a378",
         "9467d736c0a6ae0a8301b5b6b53afdf66bbf656a2e063acedf2ed8556dd97df8",
@@ -57,6 +59,8 @@ PREVIOUS_FILES = {
         "4f0990d79a079891a4ffe784d473f52b32ebfd7a4a2ae2c1b511c510d90247f5",
     },
     "verification/project-memory.md": {
+        "99725cd9b00d7c23dd0efa9368dfb2f59d25b339b15d142f298ee4a215f340d5",
+        "e700358e7cbb4e7946d3b2cad299dcf353dab050b2f37531f2ead4197a8ccaf3",
         "8546d2ff339a77646ec6669f31ac97aa7cdec4cdca15f886820e6de36e731c7f",
         "228cf1a5ecf3f6d07878ce744ec06b33e491936591b85131aa6613dd1fb4f306",
         "4c604167384a7fbc5119152b3e5103ce2ceced0aefdd423fead57f55246d58ad",

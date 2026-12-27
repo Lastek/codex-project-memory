@@ -28,16 +28,30 @@ and requested sends for all nine signal and phase pairs in both the
 [Python](../../src/controller.py) and [C](../../src/controller.c) implementations.
 It assumes both functions are deterministic and have no hidden state.
 
-Five selected histories compare total sends from the same Bend `sends`
-function with Python lists, single-pass iterators and repeated C steps.
-One starts pending with 64 worker ticks, then a timeout and a worker tick.
-Only the last tick sends. These samples can detect truncation without
-establishing correctness for all batch lengths. The C API handles one
-signal at a time.
+The adapter generates histories and compares total sends with the same
+Bend `sends` function used in the laws.
+
+- **Exhaustive.** Three starting phases and every sequence of zero through
+  five signals give 1,092 histories. Each extra level triples the number
+  of sequences at that level. Depth five includes the full skipped-ack
+  regression and keeps repeated C launches practical in the test suite.
+- **Stratified sample.** For each starting phase and each length from 6
+  through 66, draw one sequence of independent, equally likely signals
+  using Python's `Random(1729).choices`. These 183 draws give each length
+  equal attention. They do not estimate the production failure rate.
+- **Targeted.** Run all five original regressions first. Four also occur
+  in the exhaustive set. The fifth starts pending with 64 worker ticks,
+  then a timeout and a worker tick. Only the last tick sends.
+
+After removing duplicates, Python exercises all 1,276 histories as both
+lists and single-pass iterators. C exposes only a single-step API, so
+the driver chains calls for the 1,273 nonempty histories. With the 18
+single-step checks this gives 3,843 comparisons. Coverage above five
+signals is partial and no histories longer than 66 are checked.
 
 Matching outputs alone allow a second copy of the retry logic.
 [test_batch_uses_step](../../tests/test_conformance.py) substitutes distinctive
-step results and checks the calls, phases and sum for a Python iterator.
+step results and checks the calls, phases and sum for both Python input forms.
 
 This covers dispatch requests only. Concurrent workers, invalid signals, HTTP
 library retries and duplicate effects after a lost acknowledgement are outside

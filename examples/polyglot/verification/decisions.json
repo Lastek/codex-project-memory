@@ -24,7 +24,7 @@
         "settled_is_quiet",
         "worker_bound"
       ],
-      "coverage": "All nine phase and signal pairs in C and Python. Five selected traces up to 66 signals, comparing send counts with Python list and iterator batches and repeated C calls. Serial dispatch only.",
+      "coverage": "All 9 pairs per language, 1092 histories through length 5, 183 samples by phase and length 6–66 (seed 1729), 5 regressions with 4 overlaps. Python lists and iterators, repeated C calls for nonempty histories. Serial dispatch only.",
       "check": [
         "python3",
         "-I",
@@ -37,7 +37,7 @@
         "-B",
         "tests/test_conformance.py"
       ],
-      "reviewed": "1c8a3a4df7048d5cc3da9a38197c362eafab314d04a788f937e3aa7ba4c00165"
+      "reviewed": "ab566604ea1cbfcfb4f3e91da623cccb26d09829debc2711d356ae4d8fe62ffa"
     }
   }
 }

@@ -19,7 +19,9 @@ If `bend` is missing from PATH, check the project's documented toolchain first. 
 
 For sequence laws, test the whole replay. A function that ignores every event can preserve terminal states and satisfy upper bounds. Require a useful outcome, and use two orders of the same events when order matters. Export that exact replay function for comparison with real batches. Try breaking replay while leaving single steps intact.
 
-Preserve existing regression inputs and assertions. In the adapter, compare each selected case with the same model result through every equivalent input form the API supports. For example, exercise both a list and a fresh single-pass iterator. Try dropping the first item in just one form and check that the failure identifies it.
+Prefer programmatically generated exhaustive conformance checks wherever practical. For histories, enumerate all short sequences from each starting state through a justified depth. Use reproducible statistical sampling for the much larger remainder, for example by state and length. Record the bound, sampling design, seed, counts and gaps. Check which behaviors the sample actually exercises. If different inputs keep producing the same behavior, refine the sample or add targeted cases for underrepresented boundaries and failure modes.
+
+Preserve existing regression inputs and assertions. For a project memory Bend rule, finish the adapter and negative controls alongside the proof. Feed generated cases to the executable Bend model and the real implementation. Compare each case with the same model result through every equivalent input form the API supports. For example, exercise both a list and a fresh single-pass iterator. Try dropping the first item in just one form and check that the failure identifies it.
 
 When the project uses a memory table, link a short rule to its accepted law and verification command. Keep proofs out of routine prompts. For external implementations, state the missing link and identify the corresponding integration or conformance check. A proof about a model only covers the modeled behavior.
 

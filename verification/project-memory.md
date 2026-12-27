@@ -13,13 +13,15 @@ Read this on demand. Work from the Git root. Keep the quick lookup in `docs/agen
 | `bend` | A consequential or recurring constraint, a precise property over many cases, a small faithful model, a reliable observation of real code, and a benefit beyond an ordinary test | Write the model, laws, proof, conformance adapter and negative test now. Good candidates include transitive dependency limits, state-machine safety across arbitrary traces and algebraic invariants. |
 | `native` | The compiler, linter, schema validator, focused regression test or benchmark checks the requirement adequately | Use or add the project's own test and register the executable command. Prefer this for a direct import ban, one example, or an empirical threshold. |
 | `note` | Rationale, terminology, a preference, an unaccepted proposal or a superseded decision | Record status and why executable checking adds little. Reconsider proposals on acceptance. Skip routine changes entirely. |
-| `deferred` | A required check is blocked by missing meaning, model, toolchain or observable boundary | Record the exact blocker and what would resolve it. Add any useful native coverage separately. Revisit on the next relevant change. |
+| `deferred` | A required check has a concrete blocker, such as ambiguous semantics, unavailable tooling or an inaccessible implementation | Record what you tried, the blocker and what would resolve it. Add useful native coverage separately. Revisit on the next relevant change. |
 
 **Bend is optional for recording a memory.** If native checks are adequate, stop there. A possible stronger theorem, missing Bend installation or an `Unproven` label alone never warrants a deferred rule. Reserve deferral for a real gap in required coverage. Keep existing Bend obligations in force.
 
 For mixed decisions split independent properties into separate keys. Mention meaningful limits. When a bug escapes, reproduce it, improve the observation or specification as appropriate and retain a regression. Review the classification when the decision, exceptions, implementation language or observability changes. Never weaken a law, narrow inputs or downgrade a rule just to pass a check.
 
 ## Preserve coverage when extending tests
+
+**Check what the cases exercise.** Choose coverage measures that fit the domain and the risks in the decision. Check which behaviors, boundaries and failure modes the tests actually reach. If varied inputs keep exercising the same behavior, adjust the sampling strategy or add targeted cases for the gaps. Verify that the new cases would expose the failure you care about.
 
 Before editing tests, identify existing regression cases and run the affected suite when possible. Keep each case's starting conditions, input form, data and assertions. When refactoring, map each old case to an equivalent check in the new suite. Explain any case retired because the accepted contract changed. Review the test diff and rerun the suite.
 
@@ -56,7 +58,7 @@ Use the repository's `bend2-proofs` skill for proof work. Read `.agents/skills/b
 | What the rule constrains | What to measure |
 | --- | --- |
 | Imports, layers, reachability | Extract resolved edges with a compiler, syntax tree or build graph. Map modules to layers, reject unmapped in-scope nodes and check each observed edge against the policy. Account for generated code, aliases and dynamic loading or explicitly exclude them. |
-| Protocol, transition, serializer, business rule | Export expected cases by executing the Bend policy. Call production functions or a freshly built binary through a native test, CLI, FFI or isolated service. Compare observable outputs, errors and effects. Exhaust small domains. For larger ones use fixed boundary cases and seeded properties or traces. State precisely which were sampled. |
+| Protocol, transition, serializer, business rule | Export expected cases by executing the Bend policy. Call production functions or a freshly built binary through a native test, CLI, FFI or isolated service. Compare observable outputs, errors and effects. Generate cases as described below. |
 | Schema, query, framework configuration | Query effective metadata, a compiler artifact or a disposable test database with the project's normal tools. Compare normalized facts to the policy. Keep environments isolated. |
 
 Never count a second hand-written implementation, text search alone or a stale fixture as conformance. Fail on missing tools, failed extraction, unknown cases, empty observations, incomplete promised coverage or mismatches. Print the offending location or input, expected and actual values. On success end stdout with `CONFORMANCE N` where N is the positive integer count of real comparisons. A count is a sanity check. The adapter must validate coverage.
@@ -64,15 +66,23 @@ Never count a second hand-written implementation, text search alone or a stale f
 4. Add a repeatable regression command. In a temporary copy change only application code to violate the decision while it still parses, builds and the proof stays green. Require the adapter to fail for the intended mismatch. Check each covered language separately. Include positive controls and exercise empty or incomplete extraction. Leave user files intact. Keep build outputs outside tracked inputs.
 5. Link the decision, proof and runnable check from memory. Add the fresh check to the existing test or CI workflow when in scope, using the project's normal toolchain and permissions. Report model proof, observed coverage and gaps separately. A passing proof establishes properties of the model. Connecting them to production depends on the adapter, abstraction and test coverage.
 
+### Choose conformance cases
+
+For a Bend rule, run the generator **in the conformance adapter**. Reuse native test inputs where possible and get expected results by executing the Bend model on those inputs. Native tests alone can pass while the model and production code disagree. If the adapter or negative controls are unfinished and the tools and implementation are available, complete them in this change. Confirm `PASS KEY (bend)` before claiming conformance. A normal check can exit successfully with `DEFERRED`.
+
+1. **Prefer programmatic enumeration.** Derive valid inputs from the contract. Generate the full cross product or enumerate all legal combinations when practical. For unbounded histories, exhaust a practical short prefix of lengths, including zero, from every starting state. With `S` states and `E` events, lengths zero through `d` give `S × (1 + E + … + E^d)` histories when every event is valid. Estimate cost or time a pilot, batch calls where useful and explain the chosen bound. Check the expected case set or cardinality and uniqueness independently.
+2. **Sample the large remainder.** When enumeration is too costly, prefer a reproducible statistical design suited to the goal. For example, stratify by starting state, length and risk, then draw within each group. Use representative workload frequencies for operational estimates or deliberately oversample rare transitions for fault detection. Record the population, selection method, seed, sample sizes and limitations. A targeted or biased sample alone cannot estimate production failure rates. Keep failing inputs for replay.
+3. **Supplement with targeted regressions.** Retain known failures, boundaries and adversarial cases even when sampling. Run the same generated cases through each equivalent input form. Report the exhaustive bound, sampled and targeted coverage, overlap and actual comparisons separately. Explain any reduction in existing coverage. Only claim exhaustiveness within the verified domain.
+
 ### When order or shared code matters
 
 - **Sequences.** A replay that ignores every event can still keep a terminal state stable. Add a law requiring useful work from the whole sequence. If order matters, find two orders of the same events with different outcomes. Compare the real batch API with the exact Bend sequence function in the law. Rebuilding both sides from single steps can hide a broken replay.
-- **Coverage.** Separate exhaustive single steps from sampled histories. For each supported batch form, include a long, quiet prefix followed by an event that changes the answer beyond the short cases. Try dropping the suffix. For a model-only regression, try ignoring all events and check the named law and adapter independently.
+- **Coverage.** For each supported batch form, include a long, quiet prefix followed by an event that changes the answer beyond the short cases. Try dropping the suffix. For a model-only regression, try ignoring all events and check the named law and adapter independently.
 - **Required delegation.** Only when the decision requires a shared implementation, test that link directly. For example, replace the shared operation at its call site with a spy returning distinctive values. Check call order, arguments and use of the results. Equal outputs alone allow a duplicate implementation. A test that fails to apply a mutation or compile the fixture shows a broken test setup.
 
 ## Register and verify
 
-Edit `verification/decisions.json` under `rules`. Use lowercase descriptive keys. This is an example of one entry, with illustrative paths to adapt.
+Edit `verification/decisions.json` under `rules`. Use lowercase descriptive keys. Adapt the example paths and replace the coverage placeholders with actual bounds, counts and a reference to the sampling procedure.
 
 ```json
 "retry-owner": {
@@ -81,7 +91,7 @@ Edit `verification/decisions.json` under `rules`. Use lowercase descriptive keys
   "reason": "Only the worker may dispatch over arbitrary retry histories.",
   "inputs": ["src/billing", "tests/retry.py", "pyproject.toml"],
   "laws": ["dispatch", "worker_bound", "retry_sequence"],
-  "coverage": "All valid signal and state pairs and five selected Python batches up to 66 signals. Excludes races.",
+  "coverage": "All state and signal pairs. All histories through length D, N longer samples by state and length (see check.py), plus R regression cases. Excludes races.",
   "check": ["python3", "-I", "-B", "verification/bend/retry-owner/check.py"],
   "regression": ["python3", "-I", "-B", "tests/retry.py"]
 }
