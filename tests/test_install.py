@@ -26,6 +26,7 @@ class InstallTest(unittest.TestCase):
         self.table = self.root / "docs/agent-memory.md"
         self.hooks = self.root / ".codex/hooks.json"
         self.registry = self.root / "verification/decisions.json"
+        self.skill = self.root / ".agents/skills/bend2-proofs"
 
     def command(self, *args, succeeds=True, env=None):
         result = subprocess.run(args, cwd=self.root, capture_output=True,
@@ -42,6 +43,7 @@ class InstallTest(unittest.TestCase):
         self.install("--memory-only")
         self.assertFalse(self.registry.parent.exists())
         self.assertFalse(self.hooks.parent.exists())
+        self.assertFalse(self.skill.exists())
         for term in ("Unproven", "Empirically verified", "Model proven", "Hypothetical Proof"):
             self.assertIn(term, self.guide.read_text())
             self.assertIn(term, self.table.read_text())
@@ -59,6 +61,56 @@ class InstallTest(unittest.TestCase):
             self.assertEqual(actual, (KIT / "verification" / name).read_text(encoding="utf-8"))
         self.assertFalse((self.registry.parent / "bend").exists())
         self.assertTrue(self.hooks.exists())
+        self.assertTrue((self.skill / "SKILL.md").is_file())
+
+    def test_bend_skill_is_self_contained_and_excluded_from_language_hints(self):
+        self.install("--no-hooks")
+        source = KIT / "bend2-proofs"
+        expected = {p.relative_to(source) for p in source.rglob("*")
+                    if p.is_file() and p.suffix in (".md", ".py", ".yaml", ".bend")}
+        self.assertEqual(expected, {p.relative_to(self.skill) for p in self.skill.rglob("*") if p.is_file()})
+        for path in expected:
+            self.assertEqual((source / path).read_text(encoding="utf-8"),
+                             (self.skill / path).read_text(encoding="utf-8"))
+        self.assertIn("already installed", self.install("--no-hooks"))
+        runner = [sys.executable, "-I", "verification/memory.py"]
+        self.assertIn("File hints: none", self.command(*runner, "plan"))
+        (self.root / "real.bend").write_text("import Base\n")
+        self.assertIn("File hints: .bend(1)\n", self.command(*runner, "plan"))
+        self.assertIn("No rules registered", self.command(*runner, "check", "--strict"))
+
+    def test_existing_skill_and_symlink_conflicts_precede_writes(self):
+        self.skill.mkdir(parents=True)
+        entry = self.skill / "SKILL.md"
+        entry.write_text("Our own skill")
+        self.assertIn("SKILL.md differs", self.install(succeeds=False))
+        self.assertEqual(entry.read_text(), "Our own skill")
+        self.assertFalse(self.guide.exists())
+        self.assertFalse(self.registry.parent.exists())
+        entry.unlink()
+        (self.skill / "references").symlink_to(self.root.parent, target_is_directory=True)
+        self.assertIn("symlink", self.install(succeeds=False))
+        self.assertFalse(entry.exists())
+        self.assertFalse(self.guide.exists())
+
+    def test_upgrade_only_replaces_known_hook_entries(self):
+        installer = runpy.run_path(str(KIT / "install.py"))
+        self.install()
+        hooks = self.hooks.read_text()
+        current = installer["hook_command"]()
+        old = installer["hook_command"](installer["PREVIOUS_RUNNER"])
+        previous = hooks.replace(json.dumps(current), json.dumps(old))
+        self.assertNotEqual(previous, hooks)
+        custom = previous.replace('"timeout": 20', '"timeout": 30', 1)
+        self.hooks.write_text(custom)
+        self.assertIn("differs", self.install(succeeds=False))
+        self.assertEqual(self.hooks.read_text(), custom)
+        self.hooks.write_text(previous)
+        self.install("--no-hooks")
+        self.assertEqual(self.hooks.read_text(), previous)
+        self.install()
+        self.assertEqual(self.hooks.read_text(), hooks)
+        self.assertIn("already installed", self.install())
 
     def test_evidence_upgrade_keeps_existing_rows_and_replaces_old_guidance_once(self):
         previous = runpy.run_path(str(KIT / "install.py"))
@@ -193,7 +245,7 @@ class InstallTest(unittest.TestCase):
         home.mkdir()
         (home / "config.toml").write_text(
             f'[projects.{json.dumps(str(self.root))}]\ntrust_level = "trusted"\n')
-        env = {**os.environ, "CODEX_HOME": str(home)}
+        env = {**os.environ, "HOME": str(home), "CODEX_HOME": str(home)}
         prompt = self.command("codex", "debug", "prompt-input", "Update the project", env=env)
         self.assertIn("verification/memory.py plan", prompt)
         self.assertIn("docs/agent-memory.md", prompt)
@@ -224,6 +276,12 @@ class InstallTest(unittest.TestCase):
                 request("initialize", {"clientInfo": {"name": "example", "version": "1.0"},
                                        "capabilities": {"experimentalApi": True}}, 0)
                 request("initialized", {})
+                listing, = request("skills/list", {"cwds": [str(self.root / "docs")]}, 2)["data"]
+                self.assertFalse(listing["errors"])
+                skill, = [item for item in listing["skills"] if item["name"] == "bend2-proofs"
+                          and item["scope"] == "repo"]
+                self.assertTrue(skill["enabled"])
+                self.assertEqual(Path(skill["path"]), self.skill / "SKILL.md")
                 entry, = request("hooks/list", {"cwds": [str(self.root)]}, 1)["data"]
                 self.assertFalse(entry["errors"])
                 project = [h for h in entry["hooks"] if h["source"] == "project"]

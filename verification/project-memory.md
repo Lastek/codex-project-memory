@@ -39,7 +39,7 @@ Keep the current evidence label. A proposal contributes no evidence, needs no re
 
 ## Build a Bend rule
 
-Use the `bend2-proofs` skill when available. Run `bend version` and consult `bend guide` as needed. Work under `verification/bend/<key>/`. Keep the proof small.
+Use the repository's `bend2-proofs` skill for proof work. Read `.agents/skills/bend2-proofs/SKILL.md` directly if the skill list is unavailable or shows another copy. Open only relevant examples under its `references/` directory. Run `bend version` and consult `bend guide` as needed. Work under `verification/bend/<key>/`. Keep the proof small.
 
 1. Put the executable policy in `policy.bend`. In `LAWS.bend`, import that policy and declare named, top-level `law name:` claims. Include positive behavior so denying everything cannot pass. Express the general property, for example over **every finite trace**. Document the abstraction, assumptions and exclusions.
 2. In `PROOF.bend` write `import ./LAWS.bend as Laws` and implement each `def Laws.name(...):` by equality, cases or induction. Use `bend PROOF.bend --check-only` while iterating. Require a full `bend PROOF.bend --verdict` with BendTT for completion. Check that the intended theorem fails for a type-correct broken policy in a temporary copy. Don't use holes or unchecked assumptions.

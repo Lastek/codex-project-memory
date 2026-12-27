@@ -131,7 +131,8 @@ def backlog(data, names):
 
 
 def plan(data, names, show_all):
-    sources = [Path(n) for n in sorted(names) if not n.startswith(("verification/", ".codex/", "docs/"))]
+    excluded = ("verification/", ".codex/", ".agents/skills/", "docs/")
+    sources = [Path(n) for n in sorted(names) if not n.startswith(excluded)]
     extensions = Counter(p.suffix.lower() for p in sources if p.suffix.lower() not in
                          ("", ".md", ".rst", ".txt", ".adoc"))
     print("File hints:", " ".join(f"{k}({n})" for k, n in extensions.most_common(16)) or "none")

@@ -7,6 +7,8 @@ description: Write and verify Bend 2 programs, LAWS.bend and PROOF.bend. Use for
 
 Use `bend version` and the installed `bend guide`. This workflow was tested on [2.0.41](https://github.com/bendlang/bend/releases/tag/v2.0.41). Query `bend base Equal` or another specific name for exact types. This is the dependently typed Bend 2 language.
 
+If `bend` is missing from PATH, check the project's documented toolchain first. On Unix, also check `~/.local/bin/bend` and `~/.bend/bin/bend`. Add the matching directory to PATH for the current command and its children only. Let `--verdict` locate BendTT. Avoid system-wide searches or automatic installs. If a tool is missing, report the verification gap.
+
 ## From a decision to a law
 
 1. Identify the scope, inputs, exceptions and a concrete violating case. Distinguish a direct edge from reachability, one step from all traces, and an emitted command from its real-world effect.

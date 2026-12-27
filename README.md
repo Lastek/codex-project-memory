@@ -10,15 +10,27 @@ Installation requires Git and Python 3.9+. The optional hooks also require a POS
 python3 -I "/path/to/codex-project-memory/install.py" .
 ```
 
-1. Review the diff. The installer adds guidance to the root `AGENTS.md` or active `AGENTS.override.md`, preserves a previous kit's `docs/agent-memory.md`, creates four files under `verification/` and merges three commands into `.codex/hooks.json`. It leaves unrelated hooks and existing rules alone. It refuses conflicting files. Include the project files in version control for teammates, taking care with private overrides. The examples stay in the kit.
+1. Review the diff. The installer adds guidance to the root `AGENTS.md` or active `AGENTS.override.md`, preserves existing memory rows, creates four files under `verification/`, installs `.agents/skills/bend2-proofs/` and merges three commands into `.codex/hooks.json`. It leaves unrelated hooks and existing rules alone. It refuses conflicting files. Include the project files and the skill directory in version control for teammates, taking care with private overrides. The four sample projects stay in the kit.
 2. Start a new Codex session so it loads the [project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md). In a trusted project, inspect the script and review the three project commands using [`/hooks` in the Codex CLI](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks). Codex skips untrusted commands. No global configuration changes are made.
 3. Work normally. A request such as “Fix archived items becoming visible again after a delayed publish” gives Codex enough context to investigate the applicable decision. It reviews the affected area as it works. For an immediate baseline across a large existing backlog, a one-time request such as “Review all existing architecture decisions and implement the justified checks” broadens that scope.
 
-Use `--no-hooks` to install the full instructions and runner while leaving hooks untouched. Use `--memory-only` for the earlier Markdown workflow. Neither option removes existing files. Repeating the same install is safe. To remove the integration, remove only the two added guidance sections and the three matching hook entries. Keep useful records and tests, including any verification files they need.
+Use `--no-hooks` to include the proof skill and runner while leaving hooks untouched. Use `--memory-only` for Markdown guidance alone. Neither option removes existing files. Repeating the same install is safe. To remove the integration, remove the two added guidance sections, the three matching hook entries and the installed skill if no longer needed. Keep useful records and tests, including any verification files they need.
+
+## Bend proof skill
+
+Full installs make [bend2-proofs](bend2-proofs/SKILL.md) available to everyone working in the project. [Codex discovers project skills](https://learn.chatgpt.com/docs/build-skills) from subdirectories and reads the full instructions on demand. If you also have a personal copy, both may appear. Use the repository copy at `.agents/skills/bend2-proofs/SKILL.md` to follow the project's version. The installer leaves personal skills alone.
+
+The skill includes three worked examples and their regression checks. The installer copies these files without running them or installing a compiler. Bend remains optional for projects without Bend rules. With Bend and BendTT available, check the installed examples from the project root with
+
+```bash
+python3 -I -B .agents/skills/bend2-proofs/scripts/check_examples.py
+```
+
+To upgrade, rerun the installer. The new runner excludes skill examples from application language hints. The installer updates matching older hook commands to verify the new runner's hash. Review them again in `/hooks`. When upgrading with `--no-hooks` and an existing hooks file, the installer keeps the earlier runner to preserve the existing checks.
 
 ## Checking CUDA kernel changes
 
-Full installations include a short reminder in the active project instructions. It points to `verification/cuda.md`, generated from the [CUDA sanitizer skill](cuda-sanitizer/SKILL.md). Rerun the installer to add this guidance to an earlier full installation. The existing runner and hook definitions stay unchanged. The personal skill also works in projects without the kit.
+Full installations include a short reminder in the active project instructions. It points to `verification/cuda.md`, generated from the [CUDA sanitizer skill](cuda-sanitizer/SKILL.md). Rerun the installer to add this guidance to an earlier full installation. The personal skill also works in projects without the kit.
 
 For CUDA kernels, Codex can select NVIDIA Compute Sanitizer alongside ordinary correctness checks. The [CUDA example](examples/cuda/README.md) uses `make memcheck` to run the kernel under the sanitizer. Use the CUDA environment configured for your system. With the toolkit available and a compatible GPU visible, run this from the kit directory.
 

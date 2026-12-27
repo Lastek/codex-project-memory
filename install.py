@@ -8,6 +8,13 @@ import subprocess
 
 
 HERE = Path(__file__).resolve().parent
+# Bundle the skill's resources explicitly. Never copy local caches or scratch files.
+BEND_SKILL_FILES = (
+    "SKILL.md", "agents/openai.yaml", "scripts/check_examples.py",
+    *(f"references/{example}/{name}.bend"
+      for example in ("layers", "retry", "tickets")
+      for name in ("policy", "LAWS", "PROOF", "demo")),
+)
 CUDA_HINT = ("When writing or changing CUDA kernels, consider NVIDIA Compute Sanitizer on a focused "
              "GPU test. See `verification/cuda.md` for tool selection.")
 LEGACY_CUDA_HINT = (
@@ -25,9 +32,15 @@ LEGACY_TABLE_HINT = (
     "Start decision and lesson evidence with `Unproven` by default. "
     "`Model proven` covers only the named Bend law. Cite other evidence either way."
 )
-# Upgrade only unedited copies of previously distributed guides.
-PREVIOUS_GUIDES = {
+# Upgrade only unedited copies of previously distributed files and matching hooks.
+PREVIOUS_RUNNER = "e1ce0fa161fc689a09645f810597252fb34140802f57a38d1953f479a1a9ef87"
+PREVIOUS_FILES = {
+    "verification/memory.py": {PREVIOUS_RUNNER},
+    ".agents/skills/bend2-proofs/SKILL.md": {
+        "9467d736c0a6ae0a8301b5b6b53afdf66bbf656a2e063acedf2ed8556dd97df8",
+    },
     "verification/project-memory.md": {
+        "4c604167384a7fbc5119152b3e5103ce2ceced0aefdd423fead57f55246d58ad",
         "c53b2c396a912f94e0501b4ccac55c5c67c97ccdff8a8b002bf869f28038b022",
         "9bc330c2486aede45f09c17ca8c553051bf0fb4137a1f8c06946069371a7634b",
         "64a1fd1ececf2140eeac294ababf62420eeb16753eed6a93897c3e6f1075d0bf",
@@ -39,10 +52,11 @@ PREVIOUS_GUIDES = {
 }
 
 
-def hook_command():
+def hook_command(expected=None):
     # Codex trusts the command string. Bind it to the reviewed runner as well.
-    runner = (HERE / "verification/memory.py").read_text(encoding="utf-8")
-    expected = hashlib.sha256(runner.encode()).hexdigest()
+    if expected is None:
+        runner = (HERE / "verification/memory.py").read_text(encoding="utf-8")
+        expected = hashlib.sha256(runner.encode()).hexdigest()
     return (
         'root=$(git rev-parse --show-toplevel) && cd "$root" && '
         "python3 -I -B -c 'import hashlib, sys; "
@@ -59,23 +73,33 @@ def unique_keys(pairs):
     return data
 
 
-def merge_hooks(previous):
+def hook_entry(event, command):
+    entry = {"hooks": [{"type": "command", "command": command, "timeout": 20}]}
+    if event == "PostToolUse":
+        entry["matcher"] = "^(apply_patch|Bash)$"
+    return entry
+
+
+def merge_hooks(previous, *, installed):
     data = json.loads(previous, object_pairs_hook=unique_keys) if previous is not None else {}
     if not isinstance(data, dict) or not isinstance(data.setdefault("hooks", {}), dict):
         raise ValueError("Expected a hooks object in .codex/hooks.json")
     changed = False
+    command = hook_command()
     for event in ("UserPromptSubmit", "PostToolUse", "Stop"):
         entries = data["hooks"].setdefault(event, [])
         if not isinstance(entries, list):
             raise ValueError(f"Expected an array for {event} in .codex/hooks.json")
-        entry = {"hooks": [{"type": "command", "command": hook_command(), "timeout": 20}]}
-        if event == "PostToolUse":
-            entry["matcher"] = "^(apply_patch|Bash)$"
-        if entry in entries:
+        entry = hook_entry(event, command)
+        existing = [item for item in entries if "verification/memory.py" in json.dumps(item)]
+        if not existing:
+            entries.append(entry)
+        elif existing == [entry]:
             continue
-        if "verification/memory.py" in json.dumps(entries):
+        elif installed and existing == [hook_entry(event, hook_command(PREVIOUS_RUNNER))]:
+            entries[entries.index(existing[0])] = entry
+        else:
             raise ValueError(f"Existing project memory hook for {event} differs. Merge manually.")
-        entries.append(entry)
         changed = True
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n" if changed else previous
 
@@ -156,14 +180,25 @@ def install(root, *, memory_only, no_hooks):
             "verification/project-memory.md": template("verification/project-memory.md"),
             "verification/cuda.md": cuda.lstrip(),
         }
+        for resource in BEND_SKILL_FILES:
+            name = f"bend2-proofs/{resource}"
+            files[f".agents/skills/{name}"] = template(name)
+        hooks = ".codex/hooks.json"
         for name, content in files.items():
             current = read(name)
             if current is not None:
                 current = current.replace("\r\n", "\n")
-            previous_versions = PREVIOUS_GUIDES.get(name, ())
-            if current is None or (installed and hashlib.sha256(current.encode()).hexdigest() in previous_versions):
+            previous_versions = PREVIOUS_FILES.get(name, ())
+            if current == content:
+                continue
+            if current is None:
                 changes[name] = content
-            elif current != content:
+            elif installed and hashlib.sha256(current.encode()).hexdigest() in previous_versions:
+                if name == "verification/memory.py" and no_hooks and (root / hooks).exists():
+                    print("Keeping the previous runner with existing hooks. Rerun without --no-hooks to upgrade both.")
+                    continue
+                changes[name] = content
+            else:
                 raise ValueError(f"Existing {name} differs. Review and merge manually.")
         registry = "verification/decisions.json"
         current = read(registry)
@@ -175,9 +210,8 @@ def install(root, *, memory_only, no_hooks):
                     and isinstance(data.get("rules"), dict)):
                 raise ValueError(f"Unknown format in {registry}. Review and merge manually.")
         if not no_hooks:
-            hooks = ".codex/hooks.json"
             current = read(hooks)
-            merged = merge_hooks(current)
+            merged = merge_hooks(current, installed=installed)
             if merged != current:
                 changes[hooks] = merged
 
