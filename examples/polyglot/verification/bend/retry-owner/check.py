@@ -1,15 +1,25 @@
-"""Compare current Python and C sources with the proved Bend transition function."""
+"""Compare the real Python and C controllers with Bend steps and complete traces."""
 
 from itertools import product
 import json
 from pathlib import Path
 import runpy
+import shutil
 import subprocess
 import tempfile
 
 
 RULE = Path(__file__).resolve().parent
 SRC = RULE.parents[2] / "src"
+TRACES = (
+    ("idle", ("worker", "timeout", "worker")),
+    ("idle", ("worker", "worker", "timeout")),
+    # The second timeout makes a skipped acknowledgement observable.
+    ("pending", ("timeout", "worker", "ack", "timeout", "worker")),
+    ("settled", ("timeout", "worker")),
+    # All sends depend on processing the suffix beyond the short cases.
+    ("pending", ("worker",) * 64 + ("timeout", "worker")),
+)
 
 
 def run(*args):
@@ -46,6 +56,25 @@ def compare(language, key, actual, expected):
         raise SystemExit(f"{language} step{key} returned {actual!r}, Bend requires {expected!r}")
 
 
+def trace_counts(folder):
+    # Execute the function named in the laws, independently of the proof checker.
+    shutil.copyfile(RULE / "policy.bend", folder / "policy.bend")
+    expressions = []
+    for phase, signals in TRACES:
+        events = ", ".join(f"P.{s.title()}{{}}" for s in signals)
+        expressions.append(f"Nat.show(P.sends([{events}], P.{phase.title()}{{}}))")
+    export = folder / "traces.bend"
+    export.write_text("import Base\nimport ./policy.bend as P\n"
+                      "def main() -> List<String>:\n  [" + ", ".join(expressions) + "]\n",
+                      encoding="utf-8")
+    rows = json.loads(run("bend", export))
+    if not isinstance(rows, list) or len(rows) != len(TRACES) or not rows:
+        raise SystemExit("Incomplete Bend trace results")
+    if any(not isinstance(row, str) or not row.isdecimal() for row in rows):
+        raise SystemExit("Invalid Bend trace count")
+    return [int(row) for row in rows]
+
+
 def main():
     # Load and compile fresh source. All build products stay outside the checkout.
     controller = runpy.run_path(str(SRC / "controller.py"))
@@ -58,10 +87,23 @@ def main():
         for key, reference in expected.items():
             compare("Python", key, controller["step"](*key), reference)
             comparisons += 1
-            phase, sends = run(driver, *key).split()
+            signal, initial = key
+            phase, sends = run(driver, initial, signal).split()
             compare("C", key, (phase, int(sends)), reference)
             comparisons += 1
+        for (phase, signals), target in zip(TRACES, trace_counts(Path(tmp))):
+            _, c_count = run(driver, phase, *signals).split()
+            for label, actual in (
+                ("Python list", controller["sends"](list(signals), phase)),
+                ("Python iterator", controller["sends"](iter(signals), phase)),
+                ("C", int(c_count)),
+            ):
+                if type(actual) is not int or actual != target:
+                    raise SystemExit(f"{label} sends from {phase} on {signals} returned {actual!r}, "
+                                     f"Bend requires {target}")
+                comparisons += 1
     print(f"Matched all {len(expected)} Bend transitions in Python and C")
+    print(f"Matched {len(TRACES)} Bend traces with Python lists, iterators and chained C calls")
     print(f"CONFORMANCE {comparisons}")
 
 

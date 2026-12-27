@@ -1,4 +1,4 @@
-"""The application's pure decision function for one invoice."""
+"""Single updates and ordered batches for one invoice."""
 
 SIGNALS = ("worker", "timeout", "ack")
 PHASES = ("idle", "pending", "settled")
@@ -15,3 +15,12 @@ def step(signal: str, phase: str) -> tuple[str, int]:
     if phase == "idle":
         return "pending", 1
     return "pending", 0
+
+
+def sends(signals, phase: str) -> int:
+    """Count dispatch requests in a batch, consuming the input once."""
+    total = 0
+    for signal in signals:
+        phase, count = step(signal, phase)
+        total += count
+    return total

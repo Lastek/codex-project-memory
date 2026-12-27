@@ -37,9 +37,26 @@ PREVIOUS_RUNNER = "e1ce0fa161fc689a09645f810597252fb34140802f57a38d1953f479a1a9e
 PREVIOUS_FILES = {
     "verification/memory.py": {PREVIOUS_RUNNER},
     ".agents/skills/bend2-proofs/SKILL.md": {
+        "adeeefd8f86c801e1a07e76c9342cc291e1a1aeb7d83fa016d05a23ebc65a378",
         "9467d736c0a6ae0a8301b5b6b53afdf66bbf656a2e063acedf2ed8556dd97df8",
     },
+    ".agents/skills/bend2-proofs/scripts/check_examples.py": {
+        "046953e2f83be4ca026c22d04d95c887f706aca9cda0d11c7bae571259c146c4",
+    },
+    ".agents/skills/bend2-proofs/references/retry/policy.bend": {
+        "9b2322617a0edec8c07c2a791325e47de7e17bcf99d881c7af7e5af4faf7bf9b",
+    },
+    ".agents/skills/bend2-proofs/references/retry/LAWS.bend": {
+        "b5f8f8667a17ad1d353628b78ca98a90e39d1cd7a32e9c211d9fb391ff19b3ba",
+    },
+    ".agents/skills/bend2-proofs/references/retry/PROOF.bend": {
+        "8b945bf31d5fa347225ca86b83a6ac8fd3eb1a8acb17cb3fd04d63e9b62675d2",
+    },
+    ".agents/skills/bend2-proofs/references/retry/demo.bend": {
+        "4f0990d79a079891a4ffe784d473f52b32ebfd7a4a2ae2c1b511c510d90247f5",
+    },
     "verification/project-memory.md": {
+        "228cf1a5ecf3f6d07878ce744ec06b33e491936591b85131aa6613dd1fb4f306",
         "4c604167384a7fbc5119152b3e5103ce2ceced0aefdd423fead57f55246d58ad",
         "c53b2c396a912f94e0501b4ccac55c5c67c97ccdff8a8b002bf869f28038b022",
         "9bc330c2486aede45f09c17ca8c553051bf0fb4137a1f8c06946069371a7634b",

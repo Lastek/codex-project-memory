@@ -26,7 +26,7 @@ The skill includes three worked examples and their regression checks. The instal
 python3 -I -B .agents/skills/bend2-proofs/scripts/check_examples.py
 ```
 
-To upgrade, rerun the installer. The new runner excludes skill examples from application language hints. The installer updates matching older hook commands to verify the new runner's hash. Review them again in `/hooks`. When upgrading with `--no-hooks` and an existing hooks file, the installer keeps the earlier runner to preserve the existing checks.
+To upgrade, rerun the installer. It updates recognized, unedited copies of the guide and bundled skill, leaving project decisions and memories in place. If a local change conflicts, it stops before writing. When the runner changes, the installer updates matching older hook commands to verify its hash. Review changed commands in `/hooks`. When upgrading with `--no-hooks` and an existing hooks file, the installer keeps the earlier runner to preserve existing checks.
 
 ## Checking CUDA kernel changes
 
@@ -90,9 +90,11 @@ python3 -I verification/memory.py check --strict
 | Example | What Bend proves | What the adapter measures |
 | --- | --- | --- |
 | [Python layer isolation](examples/imports/docs/architecture/domain-isolation.md) | No permitted internal path of any finite length leads from Domain to Store | [Parse source](examples/imports/verification/bend/domain-isolation/check.py) and check four distinct cross-layer edges against that same policy |
-| [C and Python retries](examples/polyglot/docs/architecture/retry-owner.md) | Across arbitrary finite traces, sends are bounded by worker ticks and settled invoices stay quiet | [Compile C and call Python](examples/polyglot/verification/bend/retry-owner/check.py) for nine valid state and signal pairs each, checking 18 results |
+| [C and Python retries](examples/polyglot/docs/architecture/retry-owner.md) | Sends are bounded by worker ticks over every finite history. Two orders of the same signals require different send counts. | [Compare C and Python](examples/polyglot/verification/bend/retry-owner/check.py) on all nine state and signal pairs each, then five selected histories using Python lists, iterators and repeated C calls (33 comparisons) |
 | [C++ catalog](examples/catalog/docs/architecture/001-archive.md) | No later event can restore an archived item | [Compile and call the public API](examples/catalog/verification/bend/archive-final/check.py) for six transitions, then reproduce the old failure in a temporary copy |
 | [CUDA grid-stride histogram](examples/cuda/README.md) | Each index maps to one legal thread and loop iteration at any positive grid width | [Run a compiled GPU kernel](examples/cuda/verification/bend/grid-stride/check.py) for 100 launches, then catch a duplicate count and a one-past-the-end access in padded buffers |
+
+The [retry tests](examples/polyglot/tests/test_conformance.py) show how to catch a model that ignores events and a batch reader that stops early. A separate test checks that Python batches call the shared transition function and use its results. The [memory table](examples/polyglot/docs/agent-memory.md) records the evidence for that design choice separately from the proof.
 
 The catalog example came from a fresh agent given an ordinary bug report and the installed project instructions. The agent chose a proof for the archive rule and a note for the packaging decision. The adapter caught the broken C++ implementation even while the theorem passed. That trial demonstrates one successful run. It cannot predict every future classification.
 

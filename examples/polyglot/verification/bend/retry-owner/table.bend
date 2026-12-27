@@ -1,7 +1,5 @@
 import Base
 import ./policy.bend as P
-import ./LAWS.bend as Laws
-import ./PROOF.bend as Proof
 
 def phase(s: P.Phase) -> String:
   match s:
@@ -24,7 +22,7 @@ def signal(e: P.Signal) -> String:
 # Export the same observations used in the proof.
 def row(+e: P.Signal, +s: P.Phase) -> String:
   +a = P.step(e, s)
-  signal(e) ++ " " ++ phase(s) ++ " " ++ phase(Laws.next(a)) ++ " " ++ Nat.show(Laws.count(a, 0n))
+  signal(e) ++ " " ++ phase(s) ++ " " ++ phase(P.next(a)) ++ " " ++ Nat.show(P.count(a, 0n))
 
 def main() -> List<String>:
   [row(P.Worker{}, P.Idle{}), row(P.Worker{}, P.Pending{}), row(P.Worker{}, P.Settled{}),

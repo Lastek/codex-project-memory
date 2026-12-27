@@ -161,7 +161,7 @@ raise SystemExit(int(Path('src/orders.txt').read_text() == 'bad'))
 
     def test_polyglot(self):
         self.example("polyglot")
-        self.assertIn("CONFORMANCE 18", self.cli("check", "--strict"))
+        self.assertIn("CONFORMANCE 33", self.cli("check", "--strict"))
 
     def test_catalog_evidence_points_to_the_registered_regression(self):
         self.example("catalog")

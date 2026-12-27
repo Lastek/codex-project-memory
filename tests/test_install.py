@@ -79,6 +79,14 @@ class InstallTest(unittest.TestCase):
         self.assertIn("File hints: .bend(1)\n", self.command(*runner, "plan"))
         self.assertIn("No rules registered", self.command(*runner, "check", "--strict"))
 
+    def test_installed_retry_model_matches_the_checked_polyglot_example(self):
+        self.install("--no-hooks")
+        example = KIT / "examples/polyglot/verification/bend/retry-owner"
+        for name in ("policy.bend", "LAWS.bend", "PROOF.bend"):
+            with self.subTest(name=name):
+                self.assertEqual((self.skill / "references/retry" / name).read_text(),
+                                 (example / name).read_text())
+
     def test_existing_skill_and_symlink_conflicts_precede_writes(self):
         self.skill.mkdir(parents=True)
         entry = self.skill / "SKILL.md"

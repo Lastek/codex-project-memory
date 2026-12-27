@@ -20,10 +20,11 @@
         "timeout_rearms",
         "timeout_never_sends",
         "ack_settles",
+        "retry_sequence",
         "settled_is_quiet",
         "worker_bound"
       ],
-      "coverage": "All nine phase and signal pairs per controller in C and Python. Sequential dispatch only.",
+      "coverage": "All nine phase and signal pairs in C and Python. Five selected traces up to 66 signals, comparing send counts with Python list and iterator batches and repeated C calls. Serial dispatch only.",
       "check": [
         "python3",
         "-I",
@@ -36,7 +37,7 @@
         "-B",
         "tests/test_conformance.py"
       ],
-      "reviewed": "62142b4c59ac24eeee222f2ef0986d208324cf7f8aa8173053736aa8c03f90a0"
+      "reviewed": "1c8a3a4df7048d5cc3da9a38197c362eafab314d04a788f937e3aa7ba4c00165"
     }
   }
 }

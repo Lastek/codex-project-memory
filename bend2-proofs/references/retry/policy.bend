@@ -33,3 +33,26 @@ def step(e: Signal, s: Phase) -> Action:
       Hold{Settled{}}
     case Ack{} _:
       Hold{Settled{}}
+
+# The observation functions are part of the specification.
+def next(a: Action) -> Phase:
+  match a:
+    case Send{}:
+      Pending{}
+    case Hold{s}:
+      s
+
+def count(a: Action, rest: Nat) -> Nat:
+  match a:
+    case Send{}:
+      1n+rest
+    case Hold{_}:
+      rest
+
+def sends(es: +List<Signal>, s: Phase) -> Nat:
+  match es:
+    case Nil{}:
+      0n
+    case Con{e, tail}:
+      +a = step(e, s)
+      count(a, sends(tail, next(a)))

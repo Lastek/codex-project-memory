@@ -73,6 +73,8 @@ def main():
            "case Worker{} Settled{}:\n      Send{}", "settled_is_quiet", flag)
     reject("retry", "case Worker{} Idle{}:\n      Send{}",
            "case Worker{} Idle{}:\n      Hold{Idle{}}", "dispatch", flag)
+    reject("retry", "case Con{e, tail}:\n      +a = step(e, s)\n      count(a, sends(tail, next(a)))",
+           "case Con{_, tail}:\n      sends(tail, s)", "retry_sequence", flag)
     reject("layers", "case Domain{} Core{}:",
            "case Domain{} Service{}:\n      True{}\n    case Domain{} Core{}:",
            "domain_cannot_reach_storage", flag)

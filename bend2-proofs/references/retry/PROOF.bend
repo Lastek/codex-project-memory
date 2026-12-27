@@ -23,6 +23,9 @@ def Laws.timeout_never_sends(s):
 def Laws.ack_settles(s):
   {==}
 
+def Laws.retry_sequence():
+  ({==}, {==})
+
 def Laws.settled_is_quiet(es):
   match es:
     case Nil{}:
@@ -62,9 +65,9 @@ def Laws.worker_bound(es, s):
     case Con{P.Worker{}, tail} P.Idle{}:
       Laws.worker_bound(tail, P.Pending{})
     case Con{P.Worker{}, +tail} P.Pending{}:
-      weaken(Laws.sends(tail, P.Pending{}), Laws.workers(tail), Laws.worker_bound(tail, P.Pending{}))
+      weaken(P.sends(tail, P.Pending{}), Laws.workers(tail), Laws.worker_bound(tail, P.Pending{}))
     case Con{P.Worker{}, +tail} P.Settled{}:
-      weaken(Laws.sends(tail, P.Settled{}), Laws.workers(tail), Laws.worker_bound(tail, P.Settled{}))
+      weaken(P.sends(tail, P.Settled{}), Laws.workers(tail), Laws.worker_bound(tail, P.Settled{}))
     case Con{P.Timeout{}, tail} P.Idle{}:
       Laws.worker_bound(tail, P.Idle{})
     case Con{P.Timeout{}, tail} P.Pending{}:

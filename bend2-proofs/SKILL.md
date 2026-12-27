@@ -17,11 +17,13 @@ If `bend` is missing from PATH, check the project's documented toolchain first. 
 4. Iterate with `bend PROOF.bend --check-only`. Finish with `bend PROOF.bend --verdict` for a second check of the translated terms by BendTT. Require exit 0 and `ALL PROOFS CHECK`. Both modes print this, even when checking an implementation alone with no laws. Verify the intended claims are imported. If the kernel is unavailable, say which check ran. On 2.0.41 an uncached kernel build needs Lean and leanc 4.34.0. A prebuilt kernel can be selected with `BENDTT`.
 5. For new invariants, try a type-correct regression in a temporary copy, keeping the law unchanged. Require a failure at the relevant proof. An invalid proof alone does not refute a claim. Show the violating input when possible.
 
+For sequence laws, test the whole replay. A function that ignores every event can preserve terminal states and satisfy upper bounds. Require a useful outcome, and use two orders of the same events when order matters. Export that exact replay function for comparison with real batches. Try breaking replay while leaving single steps intact.
+
 When the project uses a memory table, link a short rule to its accepted law and verification command. Keep proofs out of routine prompts. For external implementations, state the missing link and identify the corresponding integration or conformance check. A proof about a model only covers the modeled behavior.
 
 ## Examples to consult as needed
 
 - [Closing tickets](references/tickets/LAWS.bend) and [proof](references/tickets/PROOF.bend) pair idempotence with a positive requirement. A no-op would satisfy idempotence alone.
 - [Layer imports](references/layers/LAWS.bend) and [proof](references/layers/PROOF.bend) exclude every finite path from Domain to Store while allowing useful imports.
-- [Worker retries](references/retry/LAWS.bend) and [proof](references/retry/PROOF.bend) bound dispatches over any finite event list. See the local `policy.bend` files for implementations.
+- [Worker retries](references/retry/LAWS.bend) and [proof](references/retry/PROOF.bend) bound dispatches over any finite event list. `retry_sequence` checks two orders with different send counts through [sends](references/retry/policy.bend).
 - From this skill directory, `python3 scripts/check_examples.py` checks all examples and their negative controls. It only mutates temporary copies.

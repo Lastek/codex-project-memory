@@ -21,7 +21,7 @@ For mixed decisions split independent properties into separate keys. Mention mea
 
 ## Record the evidence
 
-Apply the same rubric to reusable engineering approaches learned from corrections. A lesson can cite a test or an existing decision without creating another ADR or rule. Record it even when a formal proof adds little.
+Apply the same rubric to reusable engineering approaches learned from corrections. A lesson can cite a test or an existing decision without creating another ADR or rule. When a check misses a bug, keep the smallest revealing case in the regression and link it from the lesson. State when the lesson applies and what to do next time.
 
 Start each Evidence cell with the label supported by the specific claim. Split claims when support differs. A decision can be accepted with any label.
 
@@ -56,6 +56,12 @@ Never count a second hand-written implementation, text search alone or a stale f
 4. Add a repeatable regression command. In a temporary copy change only application code to violate the decision while it still parses, builds and the proof stays green. Require the adapter to fail for the intended mismatch. Check each covered language separately. Include positive controls and exercise empty or incomplete extraction. Leave user files intact. Keep build outputs outside tracked inputs.
 5. Link the decision, proof and runnable check from memory. Add the fresh check to the existing test or CI workflow when in scope, using the project's normal toolchain and permissions. Report model proof, observed coverage and gaps separately. A passing proof establishes properties of the model. Connecting them to production depends on the adapter, abstraction and test coverage.
 
+### When order or shared code matters
+
+- **Sequences.** A replay that ignores every event can still keep a terminal state stable. Add a law requiring useful work from the whole sequence. If order matters, find two orders of the same events with different outcomes. Compare the real batch API with the exact Bend sequence function in the law. Rebuilding both sides from single steps can hide a broken replay.
+- **Coverage.** Separate exhaustive single steps from sampled histories. Exercise empty input and single-pass iterators when supported. Include a long, quiet prefix followed by an event that changes the answer beyond the short cases. Try dropping the suffix. For a model-only regression, try ignoring all events and check the named law and adapter independently.
+- **Required delegation.** Only when the decision requires a shared implementation, test that link directly. For example, replace the shared operation at its call site with a spy returning distinctive values. Check call order, arguments and use of the results. Equal outputs alone allow a duplicate implementation. A test that fails to apply a mutation or compile the fixture shows a broken test setup.
+
 ## Register and verify
 
 Edit `verification/decisions.json` under `rules`. Use lowercase descriptive keys. This is an example of one entry, with illustrative paths to adapt.
@@ -66,8 +72,8 @@ Edit `verification/decisions.json` under `rules`. Use lowercase descriptive keys
   "decision": "docs/architecture/retry-owner.md",
   "reason": "Only the worker may dispatch over arbitrary retry histories.",
   "inputs": ["src/billing", "tests/retry.py", "pyproject.toml"],
-  "laws": ["dispatch", "worker_bound"],
-  "coverage": "All valid signal and state pairs in the Python controller. Excludes races.",
+  "laws": ["dispatch", "worker_bound", "retry_sequence"],
+  "coverage": "All valid signal and state pairs and five selected Python batches up to 66 signals. Excludes races.",
   "check": ["python3", "-I", "-B", "verification/bend/retry-owner/check.py"],
   "regression": ["python3", "-I", "-B", "tests/retry.py"]
 }
