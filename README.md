@@ -28,6 +28,29 @@ python3 -I -B .agents/skills/bend2-proofs/scripts/check_examples.py
 
 To upgrade, rerun the installer. It updates recognized, unedited copies of the guide and bundled skill, leaving project decisions and memories in place. If a local change conflicts, it stops before writing. When the runner changes, the installer updates matching older hook commands to verify its hash. Review changed commands in `/hooks`. When upgrading with `--no-hooks` and an existing hooks file, the installer keeps the earlier runner to preserve existing checks.
 
+### Install Bend 2 on Windows (optional)
+
+[Install-Bend2.ps1](Install-Bend2.ps1) builds the Bend 2.0.41 interpreter and BendTT proof kernel for Windows 10 and 11 on x64. This unofficial build supports the proof workflow. Native C and GPU compilation are outside its scope. Use `install.py` separately to set up project memory and hooks.
+
+From the kit root, run the script in 64-bit Windows PowerShell 5.1 or PowerShell 7. Allow about 951 MB of downloads and 5 GB of free space. You do not need administrator rights or a GPU.
+
+```powershell
+.\Install-Bend2.ps1
+```
+
+If Windows PowerShell blocks local scripts, review the installer first. Where your policy permits, run it with `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Install-Bend2.ps1`. This setting applies only to that process.
+
+The script verifies the SHA-256 hashes of the Bend, Bun and Lean archives, builds Bend and BendTT, and checks a proof. It adds `%USERPROFILE%\.bend\bin` to your user `PATH`. Restart any open Codex and terminal sessions to pick up the change. An existing `BENDTT` environment variable overrides the bundled kernel.
+
+From the kit root, confirm that `bend version` prints `bend 2.0.41+win` and run the examples with Python 3.9+.
+
+```powershell
+bend version
+python -I -B .\bend2-proofs\scripts\check_examples.py
+```
+
+Use `-ArchiveDirectory` for an offline install, `-InstallDir` to choose a directory, or `-NoPath` to leave `PATH` unchanged. The [script header](Install-Bend2.ps1) lists the required archive names and command examples.
+
 ## Checking CUDA kernel changes
 
 Full installations include a short reminder in the active project instructions. It points to `verification/cuda.md`, generated from the [CUDA sanitizer skill](cuda-sanitizer/SKILL.md). Rerun the installer to add this guidance to an earlier full installation. The personal skill also works in projects without the kit.
